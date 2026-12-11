@@ -4,20 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="/manifest.json">
-<meta name="theme-color" content="#2b2420">
+<meta name="theme-color" content="#15151A">
 <title>License</title>
 <style>
-  :root{--bg:#f4efe8;--panel:#fffaf3;--ink:#2b2420;--muted:#7d7066;--line:#e0d6ca;--accent:#c93c26}
+  :root{--bg:#F5F2EA;--panel:#FFFFFF;--ink:#17161A;--muted:#6F6A5F;--line:#E6DFCF;--accent:#8F6F1C}
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif}
   button,textarea{font:inherit}
   button{cursor:pointer}
-  button:focus-visible,textarea:focus-visible{outline:3px solid #1b6fd1;outline-offset:1px}
+  button:focus-visible,textarea:focus-visible{outline:3px solid #B8912B;outline-offset:1px}
   header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--ink);color:#fff;position:sticky;top:0;z-index:5}
   header h1{margin:0;font-size:19px}header a{color:#fff;font-size:14px}
   .wrap{max-width:640px;margin:0 auto;padding:12px}
   .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0;border-left:6px solid var(--line)}
-  .card.ok{border-left-color:#2e8b4f}.card.warn{border-left-color:#d99a00}.card.bad{border-left-color:#c0301f}
+  .card.ok{border-left-color:#16804B}.card.warn{border-left-color:#d99a00}.card.bad{border-left-color:#B02E33}
   .muted{color:var(--muted);font-size:14px}
   .id{font:700 26px ui-monospace,Consolas,monospace;letter-spacing:2px;margin:6px 0}
   .btn{padding:9px 16px;border:1px solid var(--line);background:#fff;border-radius:8px;font-weight:600}
@@ -25,6 +25,9 @@
   textarea{width:100%;min-height:90px;padding:8px;border:1px solid var(--line);border-radius:8px;font-family:ui-monospace,Consolas,monospace;font-size:13px}
   #msg{margin-top:8px;font-weight:600}
 </style>
+<link rel="icon" href="/favicon.ico">
+<link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
+<link rel="stylesheet" href="/theme.css">
 </head>
 <body>
 <header><h1>License</h1><a href="/" style="margin-left:auto">Home</a></header>
@@ -58,7 +61,7 @@ function draw(d){
   const m = document.createElement("div"); m.className = "muted"; m.style.marginTop = "4px"; m.textContent = d.message || "";
   box.append(h, m);
   if (d.shop || d.expires) { const x = document.createElement("div"); x.className = "muted"; x.style.marginTop = "4px"; x.textContent = (d.shop ? "Shop: " + d.shop : "") + (d.expires ? (d.shop ? " · " : "") + "Ends: " + d.expires : ""); box.append(x); }
-  if (!d.sellerSetup) { const w = document.createElement("div"); w.style.cssText = "margin-top:6px;color:#c0301f;font-weight:600"; w.textContent = "Licensing is not set up in this copy yet (seller: license-pub.js missing)."; box.append(w); }
+  if (!d.sellerSetup) { const w = document.createElement("div"); w.style.cssText = "margin-top:6px;color:#B02E33;font-weight:600"; w.textContent = "Licensing is not set up in this copy yet (seller: license-pub.js missing)."; box.append(w); }
   $("iid").textContent = d.installId || "?";
   const text = `Pizza POS license, please. Install ID: ${d.installId}`;
   $("wa").href = "https://wa.me/?text=" + encodeURIComponent(text);
@@ -79,8 +82,8 @@ $("save").onclick = async () => {
   try {
     const r = await fetch("/api/license", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key }) });
     const d = await r.json(); if(!r.ok) throw new Error(d.error || "Not saved");
-    draw(d); $("key").value = ""; $("msg").style.color = "#2e8b4f"; $("msg").textContent = "Saved. " + (d.message || "");
-  } catch(e){ $("msg").style.color = "#c0301f"; $("msg").textContent = e.message; }
+    draw(d); $("key").value = ""; $("msg").style.color = "#16804B"; $("msg").textContent = "Saved. " + (d.message || "");
+  } catch(e){ $("msg").style.color = "#B02E33"; $("msg").textContent = e.message; }
   $("save").disabled = false;
 };
 load();

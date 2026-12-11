@@ -4,21 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="/manifest.json">
-<meta name="theme-color" content="#2b2420">
+<meta name="theme-color" content="#15151A">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="apple-touch-icon" href="/icon-192.png">
 <title>Cashier</title>
 <style>
-  :root{--bg:#f4efe8;--panel:#fffaf3;--ink:#2b2420;--muted:#7d7066;--line:#e0d6ca;--accent:#c93c26;--ok:#2f8f4e;--warn:#d98a14}
+  :root{--bg:#F5F2EA;--panel:#FFFFFF;--ink:#17161A;--muted:#6F6A5F;--line:#E6DFCF;--accent:#8F6F1C;--ok:#16804B;--warn:#d98a14}
   *{box-sizing:border-box}
   html,body{height:100%;margin:0}
   body{background:var(--bg);color:var(--ink);font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif;display:flex;flex-direction:column}
   button{font:inherit;cursor:pointer}
-  button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #1b6fd1;outline-offset:1px}
+  button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #B8912B;outline-offset:1px}
   header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--ink);color:#fff}
   header h1{margin:0;font-size:19px}
-  .dot{width:11px;height:11px;border-radius:50%;background:#e5472f}.dot.on{background:#4fae6a}
+  .dot{width:11px;height:11px;border-radius:50%;background:#C6363C}.dot.on{background:#4fae6a}
   header a{color:#fff;font-size:14px}
   .wrap{flex:1;display:grid;grid-template-columns:1.5fr 1fr;gap:12px;padding:12px;min-height:0}
   .box{background:var(--panel);border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;min-height:0}
@@ -29,8 +29,8 @@
   .search{margin:10px 10px 0;padding:11px;border:1px solid var(--line);border-radius:8px;font:inherit}
   .grid{flex:1;overflow-y:auto;padding:10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;align-content:start}
   .item{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;text-align:left;min-height:84px;display:flex;flex-direction:column;justify-content:space-between}
-  .item:active{background:#fdeee9}
-  .item.out{background:#f6e4e0;border-color:#d9a79e}.item.out small.oos{color:#a3271a;font-weight:700}
+  .item:active{background:#F4EBD3}
+  .item.out{background:#f6e4e0;border-color:#d9a79e}.item.out small.oos{color:#B02E33;font-weight:700}
   .item b{font-size:17px}.item small{color:var(--muted)}
   /* right side */
   .tabs{display:flex;border-bottom:1px solid var(--line)}
@@ -61,7 +61,7 @@
   .totals .big{font-size:24px;font-weight:800}
   .totals input{width:100px;padding:7px;border:1px solid var(--line);border-radius:8px;text-align:right;font:inherit}
   .primary{width:100%;margin-top:8px;padding:15px;border:0;border-radius:10px;background:var(--accent);color:#fff;font-size:18px;font-weight:800}
-  .primary:disabled{background:#cdb8b2}
+  .primary:disabled{background:#D9CFB8}
   .ghost{padding:9px 12px;border:1px solid var(--line);background:#fff;border-radius:8px;font-weight:600}
   /* orders list */
   .olist{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:10px}
@@ -69,7 +69,7 @@
   .ord .h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
   .ord .no{font-size:22px;font-weight:800}
   .badge{font-size:13px;font-weight:700;border-radius:12px;padding:2px 10px;background:#eee}
-  .badge.new{background:#fbd9d2;color:#9a2514}.badge.preparing{background:#fde7bd;color:#8a5600}
+  .badge.new{background:#F8D7D7;color:#8E2328}.badge.preparing{background:#fde7bd;color:#8a5600}
   .badge.ready{background:#cdeed8;color:#1c6a37}.badge.completed{background:#e4e4e4}.badge.cancelled{background:#e4e4e4;color:#888}
   .ord .it{font-size:14px;color:var(--muted);margin:6px 0}
   /* Step 114: full order detail in the list (one line per item with its price, notes, customer, discount / delivery) */
@@ -87,10 +87,10 @@
   .editbar.on{display:flex}
   .editbar button{padding:7px 12px}
   .tag{font-size:12px;font-weight:700;border-radius:10px;padding:1px 8px;background:#e8e1f5;color:#4a2d8a;margin-left:4px}
-  .ord .acts .refund{background:#fff;color:#a3271a;border-color:#a3271a}
+  .ord .acts .refund{background:#fff;color:#B02E33;border-color:#B02E33}
   .payrow{display:grid;grid-template-columns:1fr 1.3fr auto;gap:6px;align-items:center}
   .payrow button{width:38px;height:42px;border:1px solid var(--line);background:#fff;border-radius:8px;font-size:18px}
-  .linebad{color:#a3271a;font-weight:700}
+  .linebad{color:#B02E33;font-weight:700}
   .qn{width:38px;height:38px;border-radius:8px;border:1px solid var(--line);background:#fff;font-size:17px}
   .chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{padding:10px 14px;border-radius:20px;border:1px solid var(--line);background:#fff;font-weight:600;font-size:16px}
   .item small.ur{display:block;font-size:15px;color:var(--ink)}
@@ -106,7 +106,7 @@
   .cartbar{display:none;position:fixed;left:10px;right:10px;bottom:10px;z-index:8;background:var(--accent);color:#fff;border:0;border-radius:12px;padding:15px 18px;font-size:17px;font-weight:800;justify-content:space-between;box-shadow:0 4px 14px rgba(0,0,0,.3)}
   @media(max-width:850px){.cartbar.show{display:flex}.grid{padding-bottom:70px}}
   .toast{position:fixed;left:50%;top:10px;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);background:var(--ink);color:#fff;padding:14px 18px;border-radius:10px;display:none;z-index:50;font-size:16px;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,.35)}
-  .toast.err{background:#a3271a}
+  .toast.err{background:#B02E33}
   @media(max-width:850px){.wrap{grid-template-columns:1fr;overflow-y:auto}.box{min-height:420px}}
   /* Step 127b: on a phone the order lines (#cart) were squeezed into a thin strip and the items could not be seen; now the list grows to fit and the whole page scrolls. */
   @media(max-width:850px){.cart{flex:none;overflow:visible;min-height:60px}}
@@ -119,9 +119,12 @@
     .wrap>*{min-width:0}
   }
 </style>
+<link rel="icon" href="/favicon.ico">
+<link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
+<link rel="stylesheet" href="/theme.css">
 </head>
 <body>
-<header><span class="dot" id="dot"></span><h1><span id="hdrTitle">Cashier</span><small id="hdrShop" style="font-size:13px;font-weight:600;opacity:.8;margin-left:8px;white-space:nowrap"></small></h1><a href="/menu.html" id="lnkMenu" style="margin-left:auto">Menu</a><a href="/reports.html" id="lnkReports" style="margin-left:12px">Reports</a><a href="/tables.html" id="lnkTables" style="margin-left:12px">Tables</a><a href="/reservations.html" id="lnkRes" style="margin-left:12px">Bookings</a><a href="/customers.html" id="lnkCust" style="margin-left:12px">Customers</a><a href="/stock.html" id="lnkStock" style="margin-left:12px">Stock<span id="stockBadge" style="display:none;background:#e5472f;color:#fff;border-radius:10px;padding:0 7px;margin-left:5px;font-size:12px;font-weight:700"></span></a><a href="/delivery.html" id="lnkDelivery" style="margin-left:12px">Delivery</a><a href="/cash.html" id="lnkCash" style="margin-left:12px">Cash</a><a href="/staff.html" id="lnkStaff" style="margin-left:12px">Staff</a><a href="/kitchen.html" target="_blank" style="margin-left:12px">Kitchen</a><button class="ghost" id="lateBtn" title="Beep when an order becomes late" style="margin-left:8px;background:transparent;color:#fff;border-color:#6d625a">Late alert: Off</button><button class="ghost" id="snoozeBtn" title="Silence the late beeps for a while" style="display:none;margin-left:6px;background:transparent;color:#fff;border-color:#6d625a">Snooze 30m</button><button class="ghost" id="testBtn" title="Play a sample late alert (beep, vibrate, message)" style="display:none;margin-left:6px;background:transparent;color:#fff;border-color:#6d625a">Test</button><select id="lateLevel" title="When an order counts as late (this device only)" style="display:none;margin-left:4px;padding:6px 4px;border-radius:8px;background:transparent;color:#fff;border:1px solid #6d625a"><option value="strict" style="color:#000">Late: 20/15m</option><option value="normal" style="color:#000" selected>Late: 30/20m</option><option value="relaxed" style="color:#000">Late: 45/30m</option></select><select id="snoozeLen" title="How long Snooze lasts" style="display:none;margin-left:4px;padding:6px 4px;border-radius:8px;background:transparent;color:#fff;border:1px solid #6d625a"><option value="15" style="color:#000">15 min</option><option value="30" style="color:#000" selected>30 min</option><option value="60" style="color:#000">60 min</option></select><button class="ghost" id="prBtn" style="margin-left:8px;background:transparent;color:#fff;border-color:#6d625a">Printers</button><button class="ghost" id="bkBtn" style="margin-left:6px;background:transparent;color:#fff;border-color:#6d625a">Backup</button></header>
+<header><span class="dot" id="dot"></span><h1><span id="hdrTitle">Cashier</span><small id="hdrShop" style="font-size:13px;font-weight:600;opacity:.8;margin-left:8px;white-space:nowrap"></small></h1><a href="/menu.html" id="lnkMenu" style="margin-left:auto">Menu</a><a href="/reports.html" id="lnkReports" style="margin-left:12px">Reports</a><a href="/tables.html" id="lnkTables" style="margin-left:12px">Tables</a><a href="/reservations.html" id="lnkRes" style="margin-left:12px">Bookings</a><a href="/customers.html" id="lnkCust" style="margin-left:12px">Customers</a><a href="/stock.html" id="lnkStock" style="margin-left:12px">Stock<span id="stockBadge" style="display:none;background:#C6363C;color:#fff;border-radius:10px;padding:0 7px;margin-left:5px;font-size:12px;font-weight:700"></span></a><a href="/delivery.html" id="lnkDelivery" style="margin-left:12px">Delivery</a><a href="/cash.html" id="lnkCash" style="margin-left:12px">Cash</a><a href="/staff.html" id="lnkStaff" style="margin-left:12px">Staff</a><a href="/kitchen.html" target="_blank" style="margin-left:12px">Kitchen</a><button class="ghost" id="lateBtn" title="Beep when an order becomes late" style="margin-left:8px;background:transparent;color:#fff;border-color:#5E5132">Late alert: Off</button><button class="ghost" id="snoozeBtn" title="Silence the late beeps for a while" style="display:none;margin-left:6px;background:transparent;color:#fff;border-color:#5E5132">Snooze 30m</button><button class="ghost" id="testBtn" title="Play a sample late alert (beep, vibrate, message)" style="display:none;margin-left:6px;background:transparent;color:#fff;border-color:#5E5132">Test</button><select id="lateLevel" title="When an order counts as late (this device only)" style="display:none;margin-left:4px;padding:6px 4px;border-radius:8px;background:transparent;color:#fff;border:1px solid #5E5132"><option value="strict" style="color:#000">Late: 20/15m</option><option value="normal" style="color:#000" selected>Late: 30/20m</option><option value="relaxed" style="color:#000">Late: 45/30m</option></select><select id="snoozeLen" title="How long Snooze lasts" style="display:none;margin-left:4px;padding:6px 4px;border-radius:8px;background:transparent;color:#fff;border:1px solid #5E5132"><option value="15" style="color:#000">15 min</option><option value="30" style="color:#000" selected>30 min</option><option value="60" style="color:#000">60 min</option></select><button class="ghost" id="prBtn" style="margin-left:8px;background:transparent;color:#fff;border-color:#5E5132">Printers</button><button class="ghost" id="bkBtn" style="margin-left:6px;background:transparent;color:#fff;border-color:#5E5132">Backup</button></header>
 
 <div class="wrap">
   <div class="box">
@@ -175,7 +178,7 @@
   <div style="display:flex;gap:8px;margin-top:10px"><button class="ghost" style="flex:1" onclick="halfDlg.close()">Cancel</button><button class="primary" id="halfAdd" style="flex:1;margin:0;padding:12px" disabled>Next</button></div></dialog>
 <dialog id="dealDlg"><h3 id="dealTitle"></h3><div id="dealSlots"></div>
   <div style="display:flex;gap:8px;margin-top:10px"><button class="ghost" style="flex:1" onclick="dealDlg.close()">Cancel</button><button class="primary" id="dealAdd" style="flex:1;margin:0;padding:12px" disabled>Add deal</button></div></dialog>
-<dialog id="extDlg"><h3 id="extTitle"></h3><div id="extHint" style="margin:-4px 0 8px;color:#7d7066;font-size:14px">Extras / toppings (tap to choose, tap again to remove)</div><div id="extOpts"></div>
+<dialog id="extDlg"><h3 id="extTitle"></h3><div id="extHint" style="margin:-4px 0 8px;color:#6F6A5F;font-size:14px">Extras / toppings (tap to choose, tap again to remove)</div><div id="extOpts"></div>
   <div style="display:flex;gap:8px;margin-top:10px"><button class="ghost" id="extCancel" style="flex:0 0 auto">Cancel</button><button class="ghost" id="extNone" style="flex:1">No extras</button><button class="primary" id="extAdd" style="flex:1;margin:0;padding:12px">Add</button></div></dialog>
 <dialog id="sizeDlg"><h3 id="sizeTitle"></h3><div class="opts" id="sizeOpts"></div><button class="ghost" style="width:100%;margin-top:10px" onclick="sizeDlg.close()">Cancel</button></dialog>
 
@@ -196,15 +199,15 @@
   <label>Shop address on bill<input id="pr-addr"></label>
   <label>Shop phone on bill<input id="pr-phone"></label>
   <label>Bill footer<input id="pr-foot"></label>
-  <div id="pr-logoBox" style="border:1px solid #e0d6ca;border-radius:10px;padding:8px;margin:6px 0">
-    <b>Shop logo</b> <small style="color:#7d7066">(Step 264: on the bill, the login screen, this header and the customer's track page)</small>
+  <div id="pr-logoBox" style="border:1px solid #E6DFCF;border-radius:10px;padding:8px;margin:6px 0">
+    <b>Shop logo</b> <small style="color:#6F6A5F">(Step 264: on the bill, the login screen, this header and the customer's track page)</small>
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px">
       <img id="pr-logoImg" alt="" style="max-height:70px;max-width:140px;display:none;background:#fff;border:1px solid #eee;border-radius:6px">
-      <span id="pr-logoNone" style="color:#7d7066;font-size:14px">No logo yet.</span>
+      <span id="pr-logoNone" style="color:#6F6A5F;font-size:14px">No logo yet.</span>
       <label class="ghost" style="cursor:pointer;padding:6px 10px;border:1px solid #ccc;border-radius:8px">Choose picture<input type="file" id="pr-logoFile" accept="image/png,image/jpeg,image/webp" style="display:none"></label>
       <button type="button" class="ghost" id="pr-logoDel" style="display:none">Remove</button>
     </div>
-    <div id="pr-logoPrev" style="display:none;margin-top:6px;font-size:13px;color:#7d7066">How it prints (black and white):<br><span id="pr-logoDots"></span></div>
+    <div id="pr-logoPrev" style="display:none;margin-top:6px;font-size:13px;color:#6F6A5F">How it prints (black and white):<br><span id="pr-logoDots"></span></div>
     <label style="display:block;margin-top:6px"><input type="checkbox" id="pr-logoBill"> Print the logo at the top of the bill</label>
   </div>
   <label>Slip style<select id="pr-mode"><option value="text">Printer's own letters (English only, fastest)</option><option value="image">Pictures (Urdu and English). The screen that takes the order sends the slip</option></select></label>
@@ -365,9 +368,9 @@ function pickHalf(cat){
   const priceOf = (n) => { const m = its.find(x => x.name === n); const p = m && m.prices.find(q => q.size === size); return p ? p.price : null; };
   const draw = () => {
     pick = pick.map(n => n && priceOf(n) !== null ? n : null);
-    const btns = (k) => its.filter(m => m.prices.some(p => p.size === size)).map(m => { const on = pick[k] === m.name, so = soldOut(m.name, size); return `<button data-k="${k}" data-n="${esc(m.name)}" aria-pressed="${on}" style="${on ? "background:#2e8b4f;color:#fff;border-color:#2e8b4f" : ""}"${(so && !POS.is()) || pick[1 - k] === m.name ? " disabled" : ""}><span>${on ? "✓ " : ""}${esc(m.name)}${so ? " (sold out)" : ""}</span><span>${money(priceOf(m.name))}</span></button>`; }).join("");
+    const btns = (k) => its.filter(m => m.prices.some(p => p.size === size)).map(m => { const on = pick[k] === m.name, so = soldOut(m.name, size); return `<button data-k="${k}" data-n="${esc(m.name)}" aria-pressed="${on}" style="${on ? "background:#16804B;color:#fff;border-color:#16804B" : ""}"${(so && !POS.is()) || pick[1 - k] === m.name ? " disabled" : ""}><span>${on ? "✓ " : ""}${esc(m.name)}${so ? " (sold out)" : ""}</span><span>${money(priceOf(m.name))}</span></button>`; }).join("");
     const pr = pick[0] && pick[1] ? halfPrice(priceOf(pick[0]), priceOf(pick[1])) : null;
-    $("halfBody").innerHTML = `<div class="opts">${sizes.map(sz => `<button data-size="${esc(sz)}" style="${sz === size ? "background:#2b2420;color:#fff" : ""}"><span>${esc(sz)}</span></button>`).join("")}</div>
+    $("halfBody").innerHTML = `<div class="opts">${sizes.map(sz => `<button data-size="${esc(sz)}" style="${sz === size ? "background:#17161A;color:#fff" : ""}"><span>${esc(sz)}</span></button>`).join("")}</div>
       <div style="margin:10px 0 4px"><b>First half</b></div><div class="opts">${btns(0)}</div>
       <div style="margin:10px 0 4px"><b>Second half</b></div><div class="opts">${btns(1)}</div>
       <div style="margin-top:8px;font-weight:700">${pr === null ? "Choose both halves" : "Price: " + money(pr) + (half.price === "average" ? " (average)" : " (the dearer half)")}</div>`;
@@ -415,18 +418,18 @@ function pickDeal(m, p){
   slots.forEach((sl, i) => { if(pick[i]) reset(i); });
   const missing = i => { const o = optsFor(i); return o.groups.filter((G, k) => G.g.required && !(sel[i].g[k] || []).length).map(G => G.g.name); };
   const chosenOf = i => { const o = optsFor(i); return [...o.groups.flatMap((G, k) => G.opts.filter(q => (sel[i].g[k] || []).includes(q.x.name))), ...o.extras.filter(q => sel[i].x.has(q.x.name))].map(q => ({ name: q.x.name, size: q.pr.size, price: q.pr.price })); };
-  const chip = (attrs, on, label, pr) => `<button ${attrs} aria-pressed="${on}" style="padding:7px 10px;border-radius:999px;border:1px solid ${on ? "#2e8b4f" : "var(--line)"};background:${on ? "#2e8b4f" : "#fff"};color:${on ? "#fff" : "inherit"};font-size:14px;font-weight:700;cursor:pointer">${on ? "✓ " : ""}${esc(label)}${pr ? " +" + money(pr) : ""}</button>`;
+  const chip = (attrs, on, label, pr) => `<button ${attrs} aria-pressed="${on}" style="padding:7px 10px;border-radius:999px;border:1px solid ${on ? "#16804B" : "var(--line)"};background:${on ? "#16804B" : "#fff"};color:${on ? "#fff" : "inherit"};font-size:14px;font-weight:700;cursor:pointer">${on ? "✓ " : ""}${esc(label)}${pr ? " +" + money(pr) : ""}</button>`;
   const optHtml = i => {
     const o = optsFor(i); if(!o.groups.length && !o.extras.length) return "";
-    return `<div style="margin:6px 0 2px 10px;display:grid;gap:6px">` + o.groups.map((G, k) => `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"><small style="font-weight:800;color:${G.g.required && !(sel[i].g[k] || []).length ? "#c93c26" : "#7d7066"}">${esc(G.g.name)}${G.g.required ? " (must)" : ""}</small>` + G.opts.map(q => chip(`data-s="${i}" data-g="${k}" data-c="${esc(q.x.name)}"`, (sel[i].g[k] || []).includes(q.x.name), q.x.name, q.pr.price)).join("") + `</div>`).join("")
-      + (o.extras.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"><small style="font-weight:800;color:#7d7066">Extras</small>` + o.extras.map(q => chip(`data-s="${i}" data-x="${esc(q.x.name)}"`, sel[i].x.has(q.x.name), q.x.name, q.pr.price)).join("") + `</div>` : "") + `</div>`;
+    return `<div style="margin:6px 0 2px 10px;display:grid;gap:6px">` + o.groups.map((G, k) => `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"><small style="font-weight:800;color:${G.g.required && !(sel[i].g[k] || []).length ? "#B02E33" : "#6F6A5F"}">${esc(G.g.name)}${G.g.required ? " (must)" : ""}</small>` + G.opts.map(q => chip(`data-s="${i}" data-g="${k}" data-c="${esc(q.x.name)}"`, (sel[i].g[k] || []).includes(q.x.name), q.x.name, q.pr.price)).join("") + `</div>`).join("")
+      + (o.extras.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"><small style="font-weight:800;color:#6F6A5F">Extras</small>` + o.extras.map(q => chip(`data-s="${i}" data-x="${esc(q.x.name)}"`, sel[i].x.has(q.x.name), q.x.name, q.pr.price)).join("") + `</div>` : "") + `</div>`;
   };
   const extraTotal = () => slots.reduce((a, sl, i) => a + chosenOf(i).reduce((b, e) => b + e.price, 0), 0);
   const draw = () => {
     $("dealTitle").textContent = m.name + " · " + money(p.price + extraTotal());
     $("dealSlots").innerHTML = slots.map((sl, i) => sl.item_name
       ? `<div style="margin:6px 0;padding:8px;border:1px dashed #ccc;border-radius:8px">${i + 1}. <b>${esc(sl.item_name)}</b>${sl.size !== "Regular" ? " (" + esc(sl.size) + ")" : ""}${optHtml(i)}</div>`
-      : `<div style="margin:8px 0 4px"><b>${i + 1}. ${esc(sl.category)}${sl.size !== "Regular" ? " (" + esc(sl.size) + ")" : ""}</b></div><div class="opts">${choicesFor(sl).map(x => { const so = soldOut(x.name, sl.size); return `<button data-s="${i}" data-n="${esc(x.name)}" aria-pressed="${pick[i] === x.name}" style="${pick[i] === x.name ? "background:#2e8b4f;color:#fff;border-color:#2e8b4f" : ""}"${so && !POS.is() ? " disabled" : ""}><span>${pick[i] === x.name ? "✓ " : ""}${esc(x.name)}${so ? " (sold out)" : ""}</span></button>`; }).join("") || '<div class="empty">Nothing on the menu for this</div>'}</div>${optHtml(i)}`).join("");
+      : `<div style="margin:8px 0 4px"><b>${i + 1}. ${esc(sl.category)}${sl.size !== "Regular" ? " (" + esc(sl.size) + ")" : ""}</b></div><div class="opts">${choicesFor(sl).map(x => { const so = soldOut(x.name, sl.size); return `<button data-s="${i}" data-n="${esc(x.name)}" aria-pressed="${pick[i] === x.name}" style="${pick[i] === x.name ? "background:#16804B;color:#fff;border-color:#16804B" : ""}"${so && !POS.is() ? " disabled" : ""}><span>${pick[i] === x.name ? "✓ " : ""}${esc(x.name)}${so ? " (sold out)" : ""}</span></button>`; }).join("") || '<div class="empty">Nothing on the menu for this</div>'}</div>${optHtml(i)}`).join("");
     const miss = slots.flatMap((sl, i) => pick[i] ? missing(i).map(g => g + " for " + (i + 1)) : []);
     $("dealAdd").disabled = pick.some(x => !x) || miss.length > 0;
     $("dealAdd").textContent = pick.some(x => !x) ? "Add deal" : miss.length ? "Choose " + miss.join(", ") : "Add deal";
@@ -469,9 +472,9 @@ function pickExtras(m, p, edit){
   const mustMissing = () => groups.filter((G, k) => G.g.required && !gpick[k].length).map(G => G.g.name);
   $("extTitle").textContent = m.name + (p.size !== "Regular" ? " (" + p.size + ")" : "");
   $("extHint").textContent = groups.length ? "Tap to choose. Groups marked MUST have to be chosen." : "Extras / toppings (tap to choose, tap again to remove)";
-  const btn = (attrs, on, label, pr, so) => `<button ${attrs} aria-pressed="${on}" style="${on ? "background:#2e8b4f;color:#fff;border-color:#2e8b4f" : ""}"${so && !POS.is() ? " disabled" : ""}><span>${on ? "✓ " : ""}${esc(label)}${so ? " (sold out)" : ""}</span><span>${pr ? "+" + money(pr) : "free"}</span></button>`;
+  const btn = (attrs, on, label, pr, so) => `<button ${attrs} aria-pressed="${on}" style="${on ? "background:#16804B;color:#fff;border-color:#16804B" : ""}"${so && !POS.is() ? " disabled" : ""}><span>${on ? "✓ " : ""}${esc(label)}${so ? " (sold out)" : ""}</span><span>${pr ? "+" + money(pr) : "free"}</span></button>`;
   const draw = () => {
-    $("extOpts").innerHTML = groups.map((G, k) => `<div style="margin:10px 0 6px;font-weight:800">${esc(G.g.name)} <small style="font-weight:600;color:${G.g.required && !gpick[k].length ? "#c93c26" : "#7d7066"}">${G.g.required ? "MUST · " : ""}choose ${G.g.max === 1 ? "1" : "up to " + G.g.max}</small></div><div class="opts">`
+    $("extOpts").innerHTML = groups.map((G, k) => `<div style="margin:10px 0 6px;font-weight:800">${esc(G.g.name)} <small style="font-weight:600;color:${G.g.required && !gpick[k].length ? "#B02E33" : "#6F6A5F"}">${G.g.required ? "MUST · " : ""}choose ${G.g.max === 1 ? "1" : "up to " + G.g.max}</small></div><div class="opts">`
         + G.opts.map(o => btn(`data-g="${k}" data-n="${esc(o.x.name)}"`, gpick[k].includes(o.x.name), o.x.name, o.pr.price, soldOut(o.x.name, o.pr.size))).join("") + `</div>`).join("")
       + (opts.length ? `${groups.length ? '<div style="margin:12px 0 6px;font-weight:800">Extras</div>' : ""}<div class="opts">` + opts.map((o, i) => btn(`data-i="${i}"`, chosen.has(i), o.x.name, o.pr.price, soldOut(o.x.name, o.pr.size))).join("") + `</div>` : "");
     const miss = mustMissing();
@@ -657,7 +660,7 @@ function lookupCustomer(){
       if(form.phone.trim() !== phone) return;
       custNote = c.note || ""; renderNote();
       const L = c.loyalty;   // Step 250: the loyalty card on this phone number
-      $("loyal").innerHTML = L && L.on ? (L.rewards ? `<b style="color:#2e8b4f">🎁 Reward ready: ${money(L.value)} off</b> <span style="color:#7d7066">(${L.stamps} stamps · after placing the order: Today's orders > Loyalty)</span>` : `<span style="color:#7d7066">⭐ ${L.stamps} of ${L.target} stamps · ${L.toNext} more for ${money(L.value)} off</span>`) : "";
+      $("loyal").innerHTML = L && L.on ? (L.rewards ? `<b style="color:#16804B">🎁 Reward ready: ${money(L.value)} off</b> <span style="color:#6F6A5F">(${L.stamps} stamps · after placing the order: Today's orders > Loyalty)</span>` : `<span style="color:#6F6A5F">⭐ ${L.stamps} of ${L.target} stamps · ${L.toNext} more for ${money(L.value)} off</span>`) : "";
       if(!c.found) return;
       const put = (k, v) => { if(v && !form[k].trim()){ form[k] = v; const el = document.querySelector(`#fields [data-k="${k}"]`); if(el) el.value = v; } };
       put("customer_name", c.name);
@@ -804,7 +807,7 @@ function lateBeep(){
   }catch(e){}
 }
 function paintLateBtn(){
-  const b = $("lateBtn"); if(b){ b.textContent = "Late alert: " + (lateSound ? "On" : "Off"); b.style.borderColor = lateSound ? "#e5472f" : "#6d625a"; }
+  const b = $("lateBtn"); if(b){ b.textContent = "Late alert: " + (lateSound ? "On" : "Off"); b.style.borderColor = lateSound ? "#C6363C" : "#5E5132"; }
   const tb = $("testBtn"); if(tb) tb.style.display = lateSound ? "" : "none";   // Step 83
   const z = $("snoozeBtn"); if(z){
     const left = Math.ceil((snoozeUntil - Date.now()) / 60000);
@@ -812,7 +815,7 @@ function paintLateBtn(){
     z.textContent = left > 0 ? "Snoozed " + left + "m (tap to end)" : "Snooze " + snoozeMin + "m";
     const lv = $("lateLevel"); if(lv){ lv.style.display = lateSound ? "" : "none"; lv.value = lateLevel; }
     const sl = $("snoozeLen"); if(sl){ sl.style.display = lateSound && left <= 0 ? "" : "none"; sl.value = String(snoozeMin); }
-    z.style.borderColor = left > 0 ? "#e5472f" : "#6d625a";
+    z.style.borderColor = left > 0 ? "#C6363C" : "#5E5132";
   }
 }
 function showLate(){
@@ -867,10 +870,10 @@ async function openTrack(o){
   try{
     const t = await api(`/api/orders/${o.id}/timeline`);
     const tm = t.times, parts = [["Waited before cooking", tm.waitBeforeCooking], ["Cooking", tm.cooking], ["Kitchen in all", tm.kitchen], ["On the road", tm.onTheRoad], ["Taken to done", tm.total]].filter(x => x[1] !== null && x[1] !== undefined);
-    $("trBody").innerHTML = t.steps.map(s => `<div style="display:flex;gap:8px;padding:6px 0;border-bottom:1px dashed #e0d6ca"><span style="min-width:62px;color:#7d7066">${esc(new Date(s.at).toLocaleTimeString([], { hour:"2-digit", minute:"2-digit" }))}</span><span style="flex:1"><b>${esc(s.label)}</b>${s.staff ? " · " + esc(s.staff) : ""}${s.detail ? `<br><small style="color:#7d7066">${esc(s.detail)}</small>` : ""}</span><span style="color:#7d7066;font-size:13px">${s.sinceStart ? "+" + fmtMin(s.sinceStart) : ""}</span></div>`).join("")
+    $("trBody").innerHTML = t.steps.map(s => `<div style="display:flex;gap:8px;padding:6px 0;border-bottom:1px dashed #E6DFCF"><span style="min-width:62px;color:#6F6A5F">${esc(new Date(s.at).toLocaleTimeString([], { hour:"2-digit", minute:"2-digit" }))}</span><span style="flex:1"><b>${esc(s.label)}</b>${s.staff ? " · " + esc(s.staff) : ""}${s.detail ? `<br><small style="color:#6F6A5F">${esc(s.detail)}</small>` : ""}</span><span style="color:#6F6A5F;font-size:13px">${s.sinceStart ? "+" + fmtMin(s.sinceStart) : ""}</span></div>`).join("")
       + (parts.length ? `<div style="margin-top:8px;font-size:14px">${parts.map(x => `${x[0]}: <b>${fmtMin(x[1])}</b>`).join(" · ")}</div>` : "")
-      + (t.fromEvents ? "" : `<div style="margin-top:6px;font-size:13px;color:#7d7066">Older order: rebuilt from the times that were kept.</div>`);
-    let link = null; try{ const tl = await api(`/api/orders/${o.id}/track-link`); link = tl.url; $("trWa").insertAdjacentHTML("beforeend", tl.url ? `<div style="font-size:13px;margin-bottom:6px">Customer's tracking link: <a href="${esc(tl.url)}" target="_blank" rel="noopener">${esc(tl.url)}</a></div>` : `<div style="font-size:13px;margin-bottom:6px;color:#7d7066">Tracking link: set the public address on the Online page (manager) to send it.</div>`); }catch(e){}
+      + (t.fromEvents ? "" : `<div style="margin-top:6px;font-size:13px;color:#6F6A5F">Older order: rebuilt from the times that were kept.</div>`);
+    let link = null; try{ const tl = await api(`/api/orders/${o.id}/track-link`); link = tl.url; $("trWa").insertAdjacentHTML("beforeend", tl.url ? `<div style="font-size:13px;margin-bottom:6px">Customer's tracking link: <a href="${esc(tl.url)}" target="_blank" rel="noopener">${esc(tl.url)}</a></div>` : `<div style="font-size:13px;margin-bottom:6px;color:#6F6A5F">Tracking link: set the public address on the Online page (manager) to send it.</div>`); }catch(e){}
     const num = waNumber(o.phone);
     if(num){
       const btn = (k, label) => `<a class="ghost" href="https://wa.me/${num}?text=${encodeURIComponent(waText(k, o, t, link))}" target="_blank" rel="noopener" style="display:inline-block;margin:3px 4px 0 0;padding:8px 10px;color:inherit;text-decoration:none">${label}</a>`;
@@ -1031,8 +1034,8 @@ function orderDetail(o){
   const pm = (o.pay_summary || []).filter(p => p.tendered > 0);
   if(pm.length === 1 && o.status !== "cancelled") sums.push(`<div class="sm"><span>Paid by ${esc(pm[0].method)}</span><span>${Math.round(pm[0].applied)}</span></div>`);
   // Step 117: changes made to this order that the kitchen has not marked "Seen" yet (up to the last 5), so the cashier knows the kitchen still has to notice them
-  const chg = (o.kitchen_changes || []).slice(-5).map(c => `<div class="sm" style="color:#9a2514"><span>${esc(c)}</span></div>`).join("");
-  const chgBox = chg ? `<div class="sm" style="color:#9a2514;font-weight:700"><span>Changed, kitchen not marked Seen yet:</span></div>${chg}` : "";
+  const chg = (o.kitchen_changes || []).slice(-5).map(c => `<div class="sm" style="color:#8E2328"><span>${esc(c)}</span></div>`).join("");
+  const chgBox = chg ? `<div class="sm" style="color:#8E2328;font-weight:700"><span>Changed, kitchen not marked Seen yet:</span></div>${chg}` : "";
   return `<div class="dt">${lines || '<div class="sm">(no items)</div>'}${sums.join("")}${chgBox}${who || when ? `<div class="who">${[when, who].filter(Boolean).join(" · ")}</div>` : ""}</div>`;
 }
 $("osearch").oninput = renderOrders;
@@ -1116,7 +1119,7 @@ function renderPlan(){
   const p = splitPlan; if(!p){ $("spList").innerHTML = ""; return; }
   $("spList").innerHTML = p.people.map(x => `<div style="display:flex;gap:8px;align-items:center;padding:5px 0;border-top:1px solid var(--line)">
     <b>${esc(x.payer)}</b><span style="flex:1;color:var(--muted)">share ${money(x.share)}${x.paid > 0 ? " · paid " + money(x.paid) : ""}</span>
-    ${x.due > 0 ? `<button class="primary" style="padding:8px 12px" data-pay="${esc(x.payer)}">Pay ${money(x.due)}</button>` : `<span style="color:#2f8f4e;font-weight:700">✓ Paid</span>`}</div>`).join("");
+    ${x.due > 0 ? `<button class="primary" style="padding:8px 12px" data-pay="${esc(x.payer)}">Pay ${money(x.due)}</button>` : `<span style="color:#16804B;font-weight:700">✓ Paid</span>`}</div>`).join("");
 }
 $("splitBtn").onclick = () => openSplit(spOrder(), false);
 $("spMode").onchange = () => { const o = spOrder(); $("spItems").style.display = $("spMode").value === "items" ? "" : "none"; $("spItems").innerHTML = spItemsHtml(o, {}); };
@@ -1150,7 +1153,7 @@ function updateChange(){
   const given = payParts.reduce((a,p) => a + (+p.amount || 0), 0);
   const cash = payParts.filter(p => p.method === "cash").reduce((a,p) => a + (+p.amount || 0), 0);
   const el = $("payChange"); el.style.color = "";
-  if(given - cash > due + 0.001){ el.style.color = "#a3271a"; el.textContent = "Card / Easypaisa / bank cannot be more than " + money(due) + ". Only cash gives change."; }
+  if(given - cash > due + 0.001){ el.style.color = "#B02E33"; el.textContent = "Card / Easypaisa / bank cannot be more than " + money(due) + ". Only cash gives change."; }
   else el.textContent = given >= due ? "Change to return: " + money(given - due) : given > 0 ? "Still due after this: " + money(due - given) : "";
   $("payOk").disabled = !(given > 0) || given - cash > due + 0.001;
 }

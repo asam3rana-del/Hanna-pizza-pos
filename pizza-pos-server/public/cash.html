@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="/manifest.json">
-<meta name="theme-color" content="#2b2420">
+<meta name="theme-color" content="#15151A">
 <title>Cash drawer</title>
 <style>
-  :root{--bg:#f4efe8;--panel:#fffaf3;--ink:#2b2420;--muted:#7d7066;--line:#e0d6ca;--accent:#c93c26;--ok:#2f8f4e;--bad:#a3271a}
+  :root{--bg:#F5F2EA;--panel:#FFFFFF;--ink:#17161A;--muted:#6F6A5F;--line:#E6DFCF;--accent:#8F6F1C;--ok:#16804B;--bad:#B02E33}
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif}
   button{font:inherit;cursor:pointer}
-  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #1b6fd1;outline-offset:1px}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #B8912B;outline-offset:1px}
   header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--ink);color:#fff;position:sticky;top:0;z-index:5}
   header h1{margin:0;font-size:19px;flex:1}
   header a{color:#fff;font-size:14px}
@@ -22,14 +22,14 @@
   label{display:block;font-size:14px;color:var(--muted);margin-top:8px}
   input,select{width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;font:inherit;margin-top:3px;background:#fff;color:var(--ink)}
   .primary{width:100%;margin-top:12px;padding:14px;border:0;border-radius:10px;background:var(--accent);color:#fff;font-size:17px;font-weight:800}
-  .primary:disabled{background:#cdb8b2}
+  .primary:disabled{background:#D9CFB8}
   .ghost{padding:9px 12px;border:1px solid var(--line);background:#fff;border-radius:8px;font-weight:600}
   .line{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
   .line:first-of-type{border-top:0}
   .line.total{font-weight:800;font-size:18px}
   .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .badge{display:inline-block;border-radius:10px;padding:2px 10px;font-weight:700;font-size:13px}
-  .in{background:#cdeed8;color:#1c6a37}.out{background:#fbd9d2;color:#9a2514}
+  .in{background:#cdeed8;color:#1c6a37}.out{background:#F8D7D7;color:#8E2328}
   .result{text-align:center;padding:16px 8px}
   .result b{font-size:30px;display:block;margin:4px 0}
   .ok{color:var(--ok)}.bad{color:var(--bad)}
@@ -37,6 +37,9 @@
   .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:10px;display:none;z-index:9}
   .toast.err{background:var(--bad)}
 </style>
+<link rel="icon" href="/favicon.ico">
+<link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
+<link rel="stylesheet" href="/theme.css">
 </head>
 <body>
 <header><h1>Cash drawer</h1><a href="/cashier.html">Back to cashier</a></header>

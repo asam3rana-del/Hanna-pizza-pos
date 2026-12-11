@@ -22,6 +22,7 @@
       x.onclick = () => { bar.remove(); try { sessionStorage.setItem("posLicenseBar", d.state + d.daysLeft); } catch {} };
       bar.append(x);
     }
+    bar.id = "license-bar";   // Step 266: theme.css pins it to the top on the login screen
     document.body.prepend(bar);
   }
   const go = () => fetch("/api/license").then((r) => r.json()).then(show).catch(() => {});

@@ -4,17 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="/manifest.json">
-<meta name="theme-color" content="#2b2420">
+<meta name="theme-color" content="#15151A">
 <title>Stock</title>
 <style>
-  :root{--bg:#f4efe8;--panel:#fffaf3;--ink:#2b2420;--muted:#7d7066;--line:#e0d6ca;--accent:#c93c26;--ok:#2f8f4e;--warn:#d98a14}
+  :root{--bg:#F5F2EA;--panel:#FFFFFF;--ink:#17161A;--muted:#6F6A5F;--line:#E6DFCF;--accent:#8F6F1C;--ok:#16804B;--warn:#d98a14}
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif}
   button,input,select{font:inherit}button{cursor:pointer}
-  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #1b6fd1;outline-offset:1px}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #B8912B;outline-offset:1px}
   header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--ink);color:#fff;position:sticky;top:0;z-index:5}
   header h1{margin:0;font-size:19px}header a{color:#fff;font-size:14px}
-  .dot{width:11px;height:11px;border-radius:50%;background:#e5472f}.dot.on{background:#4fae6a}
+  .dot{width:11px;height:11px;border-radius:50%;background:#C6363C}.dot.on{background:#4fae6a}
   .wrap{max-width:980px;margin:0 auto;padding:12px}
   .tabs{display:flex;gap:6px;margin-bottom:10px}
   .tab{flex:1;padding:11px;border:1px solid var(--line);background:#fff;border-radius:10px;font-weight:700}
@@ -26,7 +26,7 @@
   .qty{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
   .badge{font-size:12px;font-weight:800;border-radius:10px;padding:2px 9px;color:#fff;background:var(--ok)}
   .badge.low{background:var(--warn)}.badge.out{background:var(--accent)}.badge.off{background:#999}
-  .card.out{border-color:var(--accent);background:#fde5df}.card.low{border-color:var(--warn);background:#fff3dc}
+  .card.out{border-color:var(--accent);background:#FBE3E3}.card.low{border-color:var(--warn);background:#fff3dc}
   .btn{padding:8px 11px;border:1px solid var(--line);background:#fff;border-radius:8px;font-weight:600}
   .btn.go{background:var(--ok);color:#fff;border-color:var(--ok)}
   .btn.bad{background:#fff;color:var(--accent);border-color:var(--accent)}
@@ -44,12 +44,15 @@
   .mv:first-child{border-top:0}.mv .d{font-weight:800;min-width:70px;font-variant-numeric:tabular-nums}.mv .d.p{color:var(--ok)}.mv .d.n{color:var(--accent)}
   .mv .w{color:var(--muted);flex:1}
   .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:10px;display:none;z-index:9;max-width:92vw}
-  .toast.err{background:#a3271a}
+  .toast.err{background:#B02E33}
   .note{color:var(--muted);font-size:13px;margin:4px 0 10px}
   .units{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 8px}
   .units button{padding:7px 11px;border:1px solid var(--line);background:#fff;border-radius:16px;font-weight:600;font-size:14px}
   .units button.on{background:var(--ok);color:#fff;border-color:var(--ok)}
 </style>
+<link rel="icon" href="/favicon.ico">
+<link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
+<link rel="stylesheet" href="/theme.css">
 </head>
 <body>
 <header><span class="dot" id="dot"></span><h1>Stock</h1><a href="/cashier.html" style="margin-left:auto">Back to cashier</a></header>
