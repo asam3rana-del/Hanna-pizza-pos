@@ -1,0 +1,113 @@
+# Step 267: builds the Windows Setup (.exe) of Hanna Pizza POS on a Windows computer at GitHub.
+# Everything goes INSIDE the .exe: Node.js (portable, checked against nodejs.org's SHA-256), the program and its parts (express, ws),
+# and the seller's license-pub.js (from the repository secret LICENSE_PUB_JS). The shop PC needs no internet and nothing else.
+# Runs by itself when pizza-pos-server changes on main, or by hand: Actions > "Windows Setup (.exe)" > Run workflow.
+# The .exe is in the run's "Artifacts" (HannaPizzaPOS-Setup-...). Kept 90 days.
+name: Windows Setup (.exe)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, "step-*" ]   # step-* = a new step before it is merged: the .exe is built and checked there first
+    paths:
+      - "pizza-pos-server/**"
+      - "pizza-pos-seller/windows-installer/**"
+      - ".github/workflows/windows-setup.yml"
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Program and its parts
+        shell: pwsh
+        env:
+          LICENSE_PUB_JS: ${{ secrets.LICENSE_PUB_JS }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $ver = (Get-Content pizza-pos-server/version.txt -Raw).Trim()
+          $file = ($ver -replace '[^A-Za-z0-9.]+', '-')
+          $p = "dist/payload"
+          New-Item -ItemType Directory -Force "$p/node" | Out-Null
+          Copy-Item -Recurse pizza-pos-server "$p/pizza-pos-server"
+          Remove-Item -Recurse -Force "$p/pizza-pos-server/test-fixtures" -ErrorAction SilentlyContinue
+          if ($env:LICENSE_PUB_JS -and $env:LICENSE_PUB_JS.Contains("PUBLIC_KEY")) {
+            [IO.File]::WriteAllText("$PWD/$p/pizza-pos-server/license-pub.js", $env:LICENSE_PUB_JS.Replace("`r`n", "`n"))
+            $suffix = "-$file"
+            Write-Host "license-pub.js added (licence keys will work)."
+          } else {
+            $suffix = "-$file-TRIAL-ONLY"
+            Write-Host "::warning::No LICENSE_PUB_JS secret: this Setup runs only the 14-day trial and can NOT take licence keys. Run 'node make-key.js init' (pizza-pos-seller) once, then put the whole text of pizza-pos-server/license-pub.js in Settings > Secrets and variables > Actions > New repository secret, name LICENSE_PUB_JS."
+          }
+          Push-Location "$p/pizza-pos-server"
+          npm install --omit=dev --omit=optional --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) { throw "npm install failed" }
+          Remove-Item package-lock.json -ErrorAction SilentlyContinue
+          if (-not (Test-Path node_modules/express) -or -not (Test-Path node_modules/ws)) { throw "express / ws missing" }
+          Pop-Location
+          "VER=$ver" | Out-File -Append $env:GITHUB_ENV -Encoding utf8
+          "SUFFIX=$suffix" | Out-File -Append $env:GITHUB_ENV -Encoding utf8
+
+      - name: Node.js for Windows (portable, SHA-256 checked)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $base = "https://nodejs.org/dist/latest-v22.x"
+          $sums = (Invoke-WebRequest "$base/SHASUMS256.txt" -UseBasicParsing).Content
+          $line = ($sums -split "`n") | Where-Object { $_ -match "node-v22\.\d+\.\d+-win-x64\.zip$" } | Select-Object -First 1
+          if (-not $line) { throw "No win-x64.zip in SHASUMS256.txt" }
+          $sha, $name = ($line.Trim() -split "\s+")
+          Invoke-WebRequest "$base/$name" -OutFile "$env:RUNNER_TEMP/node.zip" -UseBasicParsing
+          $got = (Get-FileHash "$env:RUNNER_TEMP/node.zip" -Algorithm SHA256).Hash.ToLower()
+          if ($got -ne $sha) { throw "Node.js download does not match nodejs.org's SHA-256" }
+          Expand-Archive "$env:RUNNER_TEMP/node.zip" "$env:RUNNER_TEMP/nodezip"
+          $dir = Get-ChildItem "$env:RUNNER_TEMP/nodezip" | Select-Object -First 1
+          Copy-Item "$($dir.FullName)/node.exe" dist/payload/node/
+          Copy-Item "$($dir.FullName)/LICENSE" dist/payload/node/ -ErrorAction SilentlyContinue
+          Write-Host "Node.js: $name"
+          dist/payload/node/node.exe --version
+
+      - name: Check it really runs (the real server with the Node.js inside the Setup)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $t = "$env:RUNNER_TEMP/smoke"
+          Copy-Item -Recurse dist/payload/pizza-pos-server $t
+          $env:PORT = "3987"
+          $srv = Start-Process -FilePath "$PWD/dist/payload/node/node.exe" -ArgumentList "server.js" -WorkingDirectory $t -PassThru -NoNewWindow
+          $ok = $false
+          for ($i = 0; $i -lt 40 -and -not $ok; $i++) {
+            Start-Sleep -Seconds 1
+            try { $r = Invoke-WebRequest "http://127.0.0.1:3987/api/health" -UseBasicParsing -TimeoutSec 2; $ok = ($r.StatusCode -eq 200) } catch {}
+          }
+          $page = (Invoke-WebRequest "http://127.0.0.1:3987/login.html" -UseBasicParsing).Content
+          Stop-Process -Id $srv.Id -Force
+          if (-not $ok) { throw "The server did not answer on /api/health" }
+          if ($page -notmatch "theme.css") { throw "login page not served" }
+          Write-Host "Server answered: OK"
+          # the installer itself, in its test mode (nothing is changed on this computer)
+          $env:PPOS_INSTALL_FAKE = "1"; $env:PPOS_FAKE_UP = "1"
+          dist/payload/node/node.exe dist/payload/pizza-pos-server/install-windows.js --target "$env:RUNNER_TEMP/fake-install" --no-browser
+          if ($LASTEXITCODE -ne 0) { throw "install-windows.js test mode failed" }
+
+      - name: Make the .exe (Inno Setup)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          & $iscc "/DAppVersion=$env:VER" "/DPayload=$PWD\dist\payload" "/DOutSuffix=$env:SUFFIX" "pizza-pos-seller\windows-installer\hanna-pizza-pos.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed" }
+          Get-ChildItem dist/*.exe | ForEach-Object { Write-Host "$($_.Name)  $([math]::Round($_.Length / 1MB, 1)) MB" }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HannaPizzaPOS-Setup${{ env.SUFFIX }}
+          path: dist/*.exe
+          retention-days: 90
+          if-no-files-found: error

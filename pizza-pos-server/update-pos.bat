@@ -5,5 +5,7 @@ setlocal
 set "TARGET=%~1"
 if "%TARGET%"=="" set /p TARGET=Shop POS folder (e.g. C:\pizza-pos\pizza-pos-server): 
 set "TARGET=%TARGET:"=%"
-node "%~dp0apply-update.js" "%TARGET%" %2
+set "NODE=node"
+if exist "%TARGET%\..\node\node.exe" set "NODE=%TARGET%\..\node\node.exe"
+"%NODE%" "%~dp0apply-update.js" "%TARGET%" %2
 pause

@@ -9,12 +9,15 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
+rem Step 267: Node.js brought by the Setup (.exe) in ..\node\ counts too
+if exist "%~dp0..\node\node.exe" goto havenode
 where node >nul 2>nul
 if errorlevel 1 (
   echo Node.js was not found. Install Node.js LTS from nodejs.org first.
   pause
   exit /b 1
 )
+:havenode
 if not exist node_modules (
   echo Installing the needed parts. The internet is needed this one time.
   call npm install --omit=dev

@@ -467,3 +467,6 @@ Cashier > Printers > Shop logo (also on Shop setup): pick a PNG / JPG. The scree
 
 ## Look: Hanna Software Series (Step 266)
 Every screen loads `public/theme.css` last: the Hanna palette (matte black + champagne gold, as Hanna Fitness / Hanna POS), a black title bar with a gold line and the Hanna mark, white cards, gold main buttons, gold focus ring. The kitchen screen and the customer order board use the matte black version (`<html class="hanna-dark">`). Brand files are in `public/brand/`: master SVGs (`hanna-pizza-icon.svg`, adaptive-icon foreground, wordmarks) and HD PNGs (1024 / 512 / 192 / 180 / 96, wordmark light and dark), plus `public/favicon.ico`. To make a new size, render the SVG (any browser, or Playwright). Warnings stay red. Tests: `test-theme.js`.
+
+## Setup .exe with everything inside (Step 267)
+`HannaPizzaPOS-Setup-<version>.exe` is built at GitHub (`.github/workflows/windows-setup.yml`, Inno Setup script in `pizza-pos-seller/windows-installer/`). It holds Node.js (portable) and the program with its parts; it unpacks them and runs `install-windows.js --target C:\PizzaPOS --no-browser` with that Node.js, which also keeps Node.js in `C:\PizzaPOS\node`. `start-pos.bat`, `install-autostart.bat` and `update-pos.bat` use `..\node\node.exe` when it is there, else the PC's Node.js. Uninstall from Settings > Apps keeps the data folder.
