@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="/manifest.json">
+<title>Pizza POS</title>
+<style>
+  body{font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif;margin:0;padding:18px;background:#f4efe8;color:#2b2420;max-width:760px}
+  h1{font-size:22px;margin:0 0 4px} .ok{color:#2f8f4e;font-weight:700;margin:0 0 16px}
+  h2{font-size:14px;color:#7d7066;margin:18px 0 8px;text-transform:uppercase;letter-spacing:.5px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+  .grid a{display:block;padding:14px 12px;background:#fff;border:1px solid #e0d6ca;border-radius:10px;color:#2b2420;text-decoration:none;font-weight:700}
+  .grid a:focus-visible{outline:3px solid #1b6fd1}
+  small{display:block;color:#7d7066;font-weight:500;margin-top:2px}
+</style>
+</head>
+<body>
+<h1 id="shop">Pizza POS</h1>
+<p class="ok">POS server is running ✅</p>
+
+<h2>Every day</h2>
+<div class="grid">
+  <a href="/cashier.html">Cashier<small>orders, payment</small></a>
+  <a href="/kitchen.html">Kitchen<small>screen for the cooks</small></a>
+  <a href="/tables.html">Tables<small>map, move, join</small></a>
+  <a href="/delivery.html">Delivery<small>riders, cash</small></a>
+  <a href="/rider.html">My deliveries<small>rider's own phone</small></a>
+  <a href="/board.html">Order board<small>TV for customers</small></a>
+  <a href="/reservations.html">Reservations<small>table bookings</small></a>
+  <a href="/customers.html">Customers<small>notes, WhatsApp</small></a>
+  <a href="/cash.html">Cash drawer<small>open / close the day</small></a>
+  <a href="/stock.html">Stock<small>ingredients</small></a>
+  <a href="/attendance.html">Attendance<small>clock in / out, salary</small></a>
+  <a href="/prep.html">Kitchen prep<small>how much dough today</small></a>
+</div>
+
+<h2>Manager</h2>
+<div class="grid">
+  <a href="/setup.html">Shop setup</a>
+  <a href="/reports.html">Reports</a>
+  <a href="/profit.html">Profit &amp; Loss<small>daily, weekly, monthly</small></a>
+  <a href="/errors.html">Errors<small>problems saved, support file</small></a>
+  <a href="/menu.html">Menu editor</a>
+  <a href="/staff.html">Staff</a>
+  <a href="/check.html">Shop check</a>
+  <a href="/cloud.html">Online backup</a>
+  <a href="/promos.html">Promo codes</a>
+  <a href="/online.html">Online</a>
+  <a href="/license.html">License</a>
+</div>
+
+<h2>Account</h2>
+<div class="grid"><a href="/login.html">Log in</a></div>
+
+<script>
+// Step 139: shop name from the server (Printers > Shop name) in the heading and the tab title
+fetch("/api/shop").then(r => r.json()).then(d => { const n = String(d.name || "").trim(); if(n){ document.getElementById("shop").textContent = n; document.title = n; } }).catch(() => {});
+</script>
+<script src="/license-bar.js"></script>   <!-- Step 238 -->
+</body>
+</html>

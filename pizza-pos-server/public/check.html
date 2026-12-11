@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#2b2420">
+<title>Shop check</title>
+<style>
+  :root{--bg:#f4efe8;--panel:#fffaf3;--ink:#2b2420;--muted:#7d7066;--line:#e0d6ca;--accent:#c93c26}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif}
+  button{font:inherit;cursor:pointer}
+  button:focus-visible{outline:3px solid #1b6fd1;outline-offset:1px}
+  header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--ink);color:#fff;position:sticky;top:0;z-index:5}
+  header h1{margin:0;font-size:19px}header a{color:#fff;font-size:14px}
+  .wrap{max-width:760px;margin:0 auto;padding:12px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;border-left:6px solid var(--line)}
+  .card.ok{border-left-color:#2e8b4f}.card.warn{border-left-color:#d99a00}.card.bad{border-left-color:#c0301f}
+  .top{display:flex;gap:8px;align-items:baseline}.who{font-weight:700;font-size:16px}
+  .tag{margin-left:auto;font-size:13px;font-weight:700}.ok .tag{color:#2e8b4f}.warn .tag{color:#9a6b00}.bad .tag{color:#c0301f}
+  .meta{color:var(--muted);font-size:14px;margin-top:3px}
+  .btn{padding:9px 16px;border:1px solid var(--line);background:#fff;border-radius:8px;font-weight:600}
+  #sum{font-size:15px;margin:8px 0}
+</style>
+</head>
+<body>
+<header><h1>Shop check</h1><a href="/cashier.html" style="margin-left:auto">Back to cashier</a></header>
+<div class="wrap">
+  <div style="display:flex;align-items:center;gap:10px"><div id="sum" style="flex:1">Checking…</div><button class="btn" id="again">Check again</button></div>
+  <div id="list"></div>
+  <p style="color:var(--muted);font-size:13px">This only looks, it changes nothing. Printers are tested by opening a connection to their IP for a moment (no paper comes out; use Test kitchen / Test bill in Printers for that).</p>
+</div>
+<script src="/auth.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const TAG = { ok:"OK", warn:"Check", bad:"Problem" };
+async function run(){
+  $("sum").textContent = "Checking…"; $("again").disabled = true;
+  try{
+    const r = await fetch("/api/check?now=" + encodeURIComponent(new Date().toISOString()));
+    const d = await r.json(); if(!r.ok) throw new Error(d.error || "Request failed");
+    const s = d.summary;
+    $("sum").innerHTML = s.bad ? `<b style="color:#c0301f">${s.bad} problem${s.bad === 1 ? "" : "s"}</b>, ${s.warn} to check, ${s.ok} OK`
+      : s.warn ? `<b style="color:#9a6b00">${s.warn} to check</b>, ${s.ok} OK` : `<b style="color:#2e8b4f">All ${s.ok} checks OK</b>`;
+    $("list").innerHTML = d.checks.map(c => `<div class="card ${c.status}"><div class="top"><span class="who">${esc(c.label)}</span><span class="tag">${TAG[c.status]}</span></div><div class="meta">${esc(c.detail)}</div></div>`).join("");
+  }catch(e){ $("sum").textContent = e.message; $("list").innerHTML = ""; }
+  $("again").disabled = false;
+}
+$("again").onclick = run;
+POS.ready.then(d => { if(!POS.is("manager")){ document.querySelector(".wrap").innerHTML = '<p style="padding:24px">Only the manager can open this screen. <a href="/cashier.html">Back</a></p>'; return; } run(); });
+</script>
+</body>
+</html>

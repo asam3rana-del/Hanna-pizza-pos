@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1d1714">
+<title>Order board</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#1d1714;color:#fff;font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif;min-height:100vh;display:flex;flex-direction:column}
+  header{text-align:center;padding:14px 10px 4px}
+  header h1{margin:0;font-size:clamp(24px,4vw,48px)}
+  main{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:14px}
+  section{border-radius:18px;padding:14px;background:#2b2420}
+  section h2{margin:0 0 10px;font-size:clamp(22px,3.4vw,42px);text-align:center}
+  .prep h2{color:#ffcf6b}.ready h2{color:#7be3a0}
+  .nums{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+  .n{font-size:clamp(34px,6vw,84px);font-weight:800;min-width:2.2em;text-align:center;padding:4px 10px;border-radius:14px;background:#3a302a}
+  .ready .n{background:#1f5a35;animation:pop 1.2s ease-in-out 3}
+  @keyframes pop{50%{transform:scale(1.08)}}
+  .empty{text-align:center;color:#a99a8f;font-size:clamp(18px,2.4vw,28px);margin-top:20px}
+  footer{text-align:center;color:#a99a8f;padding:6px;font-size:14px}
+  @media (max-width:600px){main{grid-template-columns:1fr}}
+  @media (prefers-reduced-motion:reduce){.ready .n{animation:none}}
+</style>
+</head>
+<body>
+<header><h1 id="shop">Your order</h1></header>
+<main>
+  <section class="prep" aria-live="polite"><h2>Being made</h2><div class="nums" id="prep"></div></section>
+  <section class="ready" aria-live="polite"><h2>Ready: please collect</h2><div class="nums" id="ready"></div></section>
+</main>
+<footer id="foot">Updates by itself</footer>
+<script>
+// Step 244: customer board for a TV / tablet at the counter. No login: it only shows order numbers (dine-in and takeaway), never names or money.
+const $ = id => document.getElementById(id);
+let lastReady = new Set(), first = true;
+function beep(){ try{ const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; o.connect(g); g.connect(a.destination); g.gain.value = .15; o.start(); setTimeout(() => { o.stop(); a.close(); }, 350); }catch(e){} }
+async function load(){
+  try{
+    const d = await (await fetch("/api/board")).json();
+    const nums = (list) => list.length ? list.map(x => `<div class="n">${Number(x.no)}</div>`).join("") : "";
+    $("prep").innerHTML = nums(d.preparing) || '<div class="empty">—</div>';
+    $("ready").innerHTML = nums(d.ready) || '<div class="empty">—</div>';
+    const now = new Set(d.ready.map(x => x.no));
+    if(!first && [...now].some(n => !lastReady.has(n))) beep();
+    lastReady = now; first = false;
+    $("foot").textContent = "Updated " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  }catch(e){ $("foot").textContent = "Waiting for the POS server…"; }
+}
+fetch("/api/shop").then(r => r.json()).then(d => { const n = String(d.name || "").trim(); if(n){ $("shop").textContent = n; document.title = n + " · Orders"; }
+  if(d.logo){ const i = new Image(); i.src = "/api/shop/logo.png?v=" + encodeURIComponent(d.logo); i.alt = ""; i.style.cssText = "height:1.2em;vertical-align:middle;margin-right:10px;background:#fff;border-radius:6px"; $("shop").prepend(i); }   // Step 264
+}).catch(() => {});
+load(); setInterval(load, 5000);
+</script>
+</body>
+</html>

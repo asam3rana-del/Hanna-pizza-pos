@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#2b2420">
+<title>Delivery</title>
+<style>
+.cnote{background:#fff7d6;border:1px solid #e6cf7a;border-radius:6px;padding:3px 7px;margin:4px 0;font-size:13px}
+  :root{--bg:#f4efe8;--panel:#fffaf3;--ink:#2b2420;--muted:#7d7066;--line:#e0d6ca;--accent:#c93c26;--ok:#2f8f4e;--warn:#d98a14}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif}
+  button{font:inherit;cursor:pointer}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #1b6fd1;outline-offset:1px}
+  header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--ink);color:#fff;position:sticky;top:0;z-index:5}
+  header h1{margin:0;font-size:19px}
+  header a{color:#fff;font-size:14px}
+  .dot{width:11px;height:11px;border-radius:50%;background:#e5472f}.dot.on{background:#4fae6a}
+  .wrap{padding:12px;max-width:1300px;margin:0 auto}
+  .riders{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:stretch}
+  .warnTxt{color:#b8860b;font-weight:700}
+  .rider{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-width:150px}
+  .rider b{display:block}.rider small{color:var(--muted);display:block}
+  .rider .hold{color:var(--accent);font-weight:700}
+  .rider button{margin-top:6px;width:100%}
+  .cols{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;align-items:start}
+  @media(max-width:900px){.cols{grid-template-columns:1fr}}
+  section{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;border-top:5px solid var(--c)}
+  section h2{margin:0 0 8px;font-size:17px;display:flex;justify-content:space-between}
+  .w{--c:var(--warn)}.o{--c:#1b6fd1}.d{--c:var(--ok)}
+  .card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px}
+  .card .h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .no{font-size:21px;font-weight:800}
+  .addr{margin:4px 0;font-size:15px}.it{font-size:14px;color:var(--muted);margin:4px 0}
+  .badge{font-size:12px;font-weight:700;border-radius:10px;padding:2px 9px;background:#eee}
+  .badge.new,.badge.preparing{background:#fde7bd;color:#8a5600}.badge.ready,.badge.served,.badge.completed{background:#cdeed8;color:#1c6a37}
+  .due{color:var(--accent);font-weight:700}.bad{color:#a3271a;font-weight:700}
+  .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .acts>*{flex:1;padding:10px 6px;border-radius:8px;border:1px solid var(--line);background:#fff;font-weight:700;font:inherit;font-weight:700;min-width:80px}
+  .acts .go{background:var(--ok);color:#fff;border-color:var(--ok)}.acts .go:disabled{background:#b9cfc0;border-color:#b9cfc0}
+  .acts .no2{color:#a3271a;border-color:#a3271a}
+  .primary{width:100%;margin-top:10px;padding:14px;border:0;border-radius:10px;background:var(--accent);color:#fff;font-size:17px;font-weight:800}
+  .ghost{padding:8px 12px;border:1px solid var(--line);background:#fff;border-radius:8px;font-weight:600}
+  .empty{color:var(--muted);text-align:center;padding:20px 8px}
+  dialog{border:0;border-radius:14px;padding:18px;width:min(94vw,420px)}
+  dialog::backdrop{background:rgba(0,0,0,.5)}
+  dialog h3{margin:0 0 8px}
+  dialog label{display:block;font-size:14px;color:var(--muted);margin-top:8px}
+  dialog input[type=text],dialog input[type=number],dialog input:not([type]),dialog select{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;font:inherit;margin-top:3px}
+  .srow{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+  .srow span:last-child{margin-left:auto;font-weight:700}
+  .hist{margin-top:14px;font-size:14px}.hist div{padding:6px 0;border-top:1px solid var(--line)}
+  .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:10px;display:none;z-index:9;max-width:92vw}
+  .toast.err{background:#a3271a}
+</style>
+</head>
+<body>
+<header><span class="dot" id="dot"></span><h1>Delivery</h1><a href="/cashier.html" style="margin-left:auto">Back to cashier</a></header>
+<div class="wrap">
+  <div class="riders" id="riders"></div>
+  <div class="cols">
+    <section class="w"><h2>Waiting for rider <b id="n-w">0</b></h2><div id="c-w"></div></section>
+    <section class="o"><h2>Out for delivery <b id="n-o">0</b></h2><div id="c-o"></div></section>
+    <section class="d"><h2>Delivered <b id="n-d">0</b></h2><div id="c-d"></div></section>
+  </div>
+  <div class="hist" id="fuel"></div>
+  <div class="hist" id="hist"></div>
+</div>
+
+<dialog id="rDlg">
+  <h3 id="rTitle">Rider</h3>
+  <label>Name<input id="rName" maxlength="40"></label>
+  <label>Phone<input id="rPhone" maxlength="30" inputmode="tel"></label>
+  <button class="primary" id="rSave">Save</button>
+  <button class="ghost" id="rRemove" style="width:100%;margin-top:6px;color:#a3271a">Remove rider</button>
+  <button class="ghost" style="width:100%;margin-top:6px" onclick="rDlg.close()">Close</button>
+</dialog>
+
+<dialog id="sDlg">
+  <h3 id="sTitle">Cash from rider</h3>
+  <div style="color:var(--muted);font-size:14px">Tick the orders the rider is paying for now.</div>
+  <div id="sList"></div>
+  <label>Cash the rider handed over (Rs)<input id="sCounted" type="number" min="0" inputmode="decimal"></label>
+  <div id="sDiff" style="font-weight:700;margin:8px 0"></div>
+  <label>Note (optional)<input id="sNote" maxlength="120" placeholder="For example: Rs 50 short, will bring tomorrow"></label>
+  <button class="primary" id="sOk">Receive cash</button>
+  <button class="ghost" style="width:100%;margin-top:6px" onclick="sDlg.close()">Cancel</button>
+</dialog>
+<div class="toast" id="toast"></div>
+
+<script src="/auth.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const money = n => "Rs " + Math.round(n).toLocaleString("en-US");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let orders = [], riders = [], settleRider = null, editRider = null;
+
+function toast(msg, err){ const t = $("toast"); t.textContent = msg; t.className = "toast" + (err ? " err" : ""); t.style.display = "block"; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = "none", 3500); }
+async function api(url, opts){
+  const r = await fetch(url, opts && { ...opts, headers:{"Content-Type":"application/json"}, body: JSON.stringify(opts.body) });
+  const data = await r.json().catch(() => ({}));
+  if(!r.ok) throw new Error(data.error || "Request failed");
+  return data;
+}
+const due = o => Math.max(0, o.total - o.paid);
+const mins = iso => Math.max(0, Math.round((Date.now() - new Date(iso)) / 60000));
+
+async function load(){
+  [orders, riders] = await Promise.all([api("/api/delivery/orders"), api("/api/riders")]);
+  render(); loadFuel();
+}
+// Step 249: rider petrol for today (cashier pays from the drawer; manager sets the rule)
+let fuel = null;
+async function loadFuel(){
+  if(!POS.is("cashier")) return;
+  try{ fuel = await api("/api/fuel"); }catch(e){ return; }
+  const rl = fuel.rule, mgr = POS.is();
+  const ruleText = `Rs ${rl.perDelivery} a delivery${Object.keys(rl.zones).length ? " (" + Object.entries(rl.zones).map(([k, v]) => esc(k) + " Rs " + v).join(", ") + ")" : ""}${rl.daily ? ", Rs " + rl.daily + " a day" : ""}${rl.countFailed ? ", failed trips count" : ""}`;
+  $("fuel").innerHTML = `<h2 style="margin:0 0 4px">Rider petrol today</h2><div class="muted" style="font-size:13px">${ruleText}</div>`
+    + (fuel.riders.length ? fuel.riders.map(x => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed #ddd"><span><b>${esc(x.rider)}</b> · ${x.delivered} delivered${x.failed ? ", " + x.failed + " failed" : ""} · petrol ${money(x.due)}${x.paid ? " · paid " + money(x.paid) : ""}</span>
+        ${x.left > 0 ? `<button class="ghost" style="width:auto;margin:0" data-fuel="${x.rider_id}" data-left="${x.left}" data-paid="${x.paid}">Pay ${money(x.left)}</button>` : `<span style="color:#2e8b4f;font-weight:600">Paid</span>`}</div>`).join("") : `<div class="muted">No deliveries yet today.</div>`)
+    + (mgr ? `<details style="margin-top:8px"><summary><b>Petrol rule</b> (manager)</summary>
+        <label>Rs per delivery<input id="fPer" type="number" min="0" value="${rl.perDelivery}"></label>
+        <label>Rs per working day (0 = none)<input id="fDay" type="number" min="0" value="${rl.daily}"></label>
+        <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="fFail" style="width:auto"${rl.countFailed ? " checked" : ""}> A trip that could not be delivered also counts</label>
+        ${(fuel.zones || []).map(z => `<label>${esc(z)}: Rs per delivery (empty = normal)<input data-zone="${esc(z)}" type="number" min="0" value="${rl.zones[z] ?? ""}"></label>`).join("")}
+        <button class="primary" id="fSave">Save rule</button></details>` : "");
+}
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-fuel]");
+  if(b){
+    const left = Number(b.dataset.left), again = Number(b.dataset.paid) > 0;
+    let v = prompt(`Petrol to pay from the drawer (Rs):`, left); if(v === null) return;
+    if(String(v).trim() === "") v = left;   // empty box = the worked-out amount
+    const note = Number(v) !== left ? prompt("Why a different amount?", "") : "";
+    if(note === null) return;
+    try{ await api("/api/fuel/pay", { method: "POST", body: { rider_id: Number(b.dataset.fuel), amount: Number(v), note, again } }); toast("Petrol paid (Cash out: Fuel)"); loadFuel(); }catch(err){ toast(err.message, true); }
+    return;
+  }
+  if(e.target.id === "fSave"){
+    const zones = {}; document.querySelectorAll("[data-zone]").forEach(i => zones[i.dataset.zone] = i.value);
+    try{ await api("/api/fuel/rule", { method: "PUT", body: { perDelivery: Number($("fPer").value), daily: Number($("fDay").value), countFailed: $("fFail").checked, zones } }); toast("Petrol rule saved"); loadFuel(); }catch(err){ toast(err.message, true); }
+  }
+});
+
+function renderRiders(){
+  const mgr = POS.is(), cash = POS.is("cashier");
+  $("riders").innerHTML = riders.map(r => `<div class="rider">
+      <b>${esc(r.name)}${mgr ? ` <button class="ghost" style="width:auto;margin:0 0 0 4px;padding:2px 8px" data-edit="${r.id}" aria-label="Edit rider">Edit</button>` : ""}</b>
+      <small>${r.phone ? esc(r.phone) + " · " : ""}${r.out} out · ${r.assigned} waiting</small>
+      ${r.toCollect > 0 ? `<small class="hold">Holds ${money(r.toCollect)}</small>` : ""}
+      ${cash && r.toCollect > 0 ? `<button class="ghost" data-settle="${r.id}">Receive cash</button>` : ""}
+    </div>`).join("") + (mgr ? `<button class="ghost" id="addRider">+ Add rider</button>` : "") +
+    (!riders.length && !mgr ? `<div class="empty">No riders yet. Ask the manager to add them.</div>` : "");
+}
+
+// Step 136: "Waiting for rider" cards say how long the order has been waiting since it was placed (yellow from 20 min, red from 30);
+// "Out for delivery" cards turn the minutes red from 45 min (same limit as the Delivery speed report). Only the look changes.
+function waitTag(o){
+  if(!o.created_at) return "";
+  const m = mins(o.created_at);
+  const c = m >= 30 ? "due" : m >= 20 ? "warnTxt" : "";
+  return `<div class="it ${c}">Waiting ${m} min</div>`;
+}
+function outMins(o){ const m = mins(o.out_at); return m >= 45 ? `<b class="due">${m} min</b>` : m + " min"; }
+// Step 244: a ready-made WhatsApp message to the customer when the rider has left (opens WhatsApp with the text; sent from there)
+let shopName = ""; if(typeof fetch === "function") fetch("/api/shop").then(r => r.json()).then(d => { shopName = String(d.name || "").trim(); }).catch(() => {});
+function waOut(o){
+  let d = String(o.phone || "").replace(/\D/g, ""); if(String(o.phone || "").trim().startsWith("+")){} else if(d.startsWith("00")) d = d.slice(2); else if(d.startsWith("0")) d = "92" + d.slice(1); else if(d.length === 10) d = "92" + d;
+  if(d.length < 11) return "";
+  const due = Math.max(0, Math.round(o.total - o.paid));
+  const txt = `${o.customer_name ? "Assalam o Alaikum " + o.customer_name + "! " : "Assalam o Alaikum! "}${shopName || "Pizza shop"}: aap ka order #${o.order_no} rider${o.rider_name ? " " + o.rider_name : ""} le kar nikal gaya hai.${due ? " Rider ko Rs " + due + " dein." : ""}`;
+  return "https://wa.me/" + d + "?text=" + encodeURIComponent(txt);
+}
+function card(o, kind){
+  // Step 126: each item's own note (e.g. "no onion") is shown after the item, so whoever packs the order sees it too
+  const kids = id => o.items.filter(c => id != null && c.parent_id === id && c.qty > 0).map(c => c.part ? " [" + (c.share > 0 && c.share < 1 ? "½ " : c.qty + "× ") + esc(c.item_name) + o.items.filter(g => g.parent_id === c.id && g.qty > 0).map(g => " + " + esc(g.item_name)).join("") + "]" : " + " + esc(c.item_name)).join("");   // Step 240 / 241
+  const items = o.items.filter(i => i.qty > 0 && !i.parent_id).map(i => `${i.qty}× ${esc(i.item_name)}${i.size && i.size !== "Regular" ? " (" + esc(i.size) + ")" : ""}${kids(i.id)}${i.note && String(i.note).trim() ? " <i>[" + esc(String(i.note).trim()) + "]</i>" : ""}`).join(", ");
+  const d = due(o);
+  const head = `<div class="h"><span><span class="no">#${o.order_no}</span> ${esc(o.customer_name || "")}</span><span class="badge ${o.status}">${o.status}</span></div>
+    <div class="addr">${o.delivery_zone ? `<b>${esc(o.delivery_zone)}</b> · ` : ""}${o.phone ? `<a href="tel:${esc(o.phone)}">${esc(o.phone)}</a> · ` : ""}${esc(o.address || "")}${o.delivery_status === "out" && waOut(o) ? ` · <a href="${esc(waOut(o))}" target="_blank" rel="noopener">WhatsApp: rider on the way</a>` : ""}</div>
+    ${o.customer_note ? `<div class="cnote">📝 ${esc(o.customer_note)}</div>` : ""}
+    <div class="it">${items}</div>
+    <div>Total <b>${money(o.total)}</b> · ${d > 0 ? `<span class="due">Collect ${money(d)}</span>` : "Paid"}</div>`;
+  if(kind === "w"){
+    const ready = ["ready","served","completed"].includes(o.status);
+    return `<div class="card">${head}
+      ${o.delivery_status === "failed" ? `<div class="bad">Not delivered: ${esc(o.delivery_note || "")} (${esc(o.rider_name || "")})</div>` : ""}
+      ${waitTag(o)}
+      <div class="acts"><select data-assign="${o.id}" aria-label="Rider for order ${o.order_no}"><option value="">Choose rider…</option>${riders.map(r => `<option value="${r.id}" ${r.id === o.rider_id && o.delivery_status === "assigned" ? "selected" : ""}>${esc(r.name)}</option>`).join("")}</select></div>
+      <div class="acts"><button class="go" data-out="${o.id}" ${ready ? "" : "disabled"}>${ready ? "Out for delivery" : "Kitchen not ready"}</button>
+      ${o.delivery_status === "assigned" || o.delivery_status === "failed" ? `<button data-unassign="${o.id}">Unassign</button>` : ""}</div></div>`;
+  }
+  if(kind === "o") return `<div class="card">${head}
+      <div class="it">Rider <b>${esc(o.rider_name)}</b> · out ${outMins(o)}</div>
+      <div class="acts"><button class="go" data-done="${o.id}">Delivered</button><button class="no2" data-fail="${o.id}">Not delivered</button></div></div>`;
+  return `<div class="card" style="${d > 0 ? "" : "opacity:.65"}">${head}<div class="it">Rider ${esc(o.rider_name)}${d > 0 ? ` · <span class="due">rider holds ${money(d)}</span>` : ""}</div></div>`;
+}
+
+// Step 140: the browser tab title shows how many delivery orders are cooked and waiting for a rider to take them, e.g. "(3 ready) Delivery",
+// so it is visible from another tab or app. Nothing ready -> plain "Delivery". Only the title changes.
+function readyCount(list){ return list.filter(o => ["ready","served","completed"].includes(o.status) && !["out","delivered"].includes(o.delivery_status)).length; }
+function titleFor(n){ return (n > 0 ? "(" + n + " ready) " : "") + "Delivery"; }
+function render(){
+  renderRiders();
+  const live = orders.filter(o => o.status !== "cancelled");
+  const w = live.filter(o => !["out","delivered"].includes(o.delivery_status)).sort((a, b) => a.id - b.id);
+  const out = live.filter(o => o.delivery_status === "out").sort((a, b) => a.id - b.id);
+  const del = live.filter(o => o.delivery_status === "delivered").sort((a, b) => (due(b) > 0) - (due(a) > 0) || b.id - a.id);
+  for(const [k, list] of [["w", w], ["o", out], ["d", del]]){
+    $("n-" + k).textContent = list.length;
+    $("c-" + k).innerHTML = list.length ? list.map(o => card(o, k)).join("") : `<div class="empty">Nothing here</div>`;
+  }
+  document.title = titleFor(readyCount(w));
+  loadHist();
+}
+
+async function loadHist(){
+  if(!POS.is("cashier")) return;
+  try{
+    const list = await api("/api/delivery/settlements");
+    $("hist").innerHTML = list.length ? `<b>Cash received from riders today</b>` + list.map(s =>
+      `<div>${esc(s.rider_name)} · ${s.orders.map(n => "#" + n).join(", ")} · expected ${money(s.expected)}, received ${money(s.counted)}${s.difference ? ` · <span class="bad">${s.difference < 0 ? "short " : "extra "}${money(Math.abs(s.difference))}</span>` : ""}${s.note ? " · " + esc(s.note) : ""}</div>`).join("") : "";
+  }catch(e){}
+}
+
+async function act(promise, okMsg){ try{ await promise; if(okMsg) toast(okMsg); await load(); }catch(err){ toast(err.message, true); await load().catch(() => {}); } }
+const patch = (id, body) => api(`/api/orders/${id}/delivery`, { method:"PATCH", body });
+
+document.addEventListener("click", e => {
+  const b = e.target.closest("button"); if(!b) return;
+  const d = b.dataset;
+  if(d.out){ const sel = document.querySelector(`select[data-assign="${d.out}"]`); return act(patch(d.out, { action:"out", rider_id: sel && sel.value || undefined }), "Out for delivery"); }
+  if(d.unassign) return act(patch(d.unassign, { action:"unassign" }));
+  if(d.done) return act(patch(d.done, { action:"delivered" }), "Marked delivered");
+  if(d.fail){ const note = prompt("Why could not it be delivered? (customer not answering, wrong address…)"); if(note === null) return; return act(patch(d.fail, { action:"failed", note }), "Marked not delivered"); }
+  if(d.settle) return openSettle(+d.settle);
+  if(d.edit) return openRider(riders.find(r => r.id === +d.edit));
+  if(b.id === "addRider") return openRider(null);
+});
+document.addEventListener("change", e => {
+  const s = e.target.closest("select[data-assign]"); if(!s) return;
+  if(s.value) act(patch(s.dataset.assign, { action:"assign", rider_id:+s.value }));
+  else act(patch(s.dataset.assign, { action:"unassign" }));
+});
+
+/* ---- riders (manager) ---- */
+function openRider(r){
+  editRider = r; $("rTitle").textContent = r ? "Edit rider" : "Add rider";
+  $("rName").value = r ? r.name : ""; $("rPhone").value = r ? r.phone || "" : "";
+  $("rRemove").style.display = r ? "" : "none"; rDlg.showModal();
+}
+$("rSave").onclick = async () => {
+  try{
+    const body = { name:$("rName").value, phone:$("rPhone").value };
+    editRider ? await api("/api/riders/" + editRider.id, { method:"PUT", body }) : await api("/api/riders", { method:"POST", body });
+    rDlg.close(); toast("Saved"); load();
+  }catch(err){ toast(err.message, true); }
+};
+$("rRemove").onclick = async () => {
+  if(!confirm("Remove " + editRider.name + "? Old orders keep the name.")) return;
+  try{ await api("/api/riders/" + editRider.id, { method:"PUT", body:{ active:false } }); rDlg.close(); load(); }
+  catch(err){ toast(err.message, true); }
+};
+
+/* ---- cash from rider ---- */
+function openSettle(id){
+  settleRider = riders.find(r => r.id === id); if(!settleRider) return;
+  const list = orders.filter(o => o.rider_id === id && o.delivery_status === "delivered" && o.status !== "cancelled" && due(o) > 0);
+  $("sTitle").textContent = "Cash from " + settleRider.name;
+  $("sList").innerHTML = list.map(o => `<label class="srow"><input type="checkbox" data-o="${o.id}" data-due="${due(o)}" checked style="width:auto"><span>#${o.order_no} ${esc(o.customer_name || o.phone || "")}</span><span>${money(due(o))}</span></label>`).join("");
+  $("sNote").value = ""; syncSettle(true); sDlg.showModal();
+}
+function picked(){ return [...$("sList").querySelectorAll("input:checked")]; }
+function syncSettle(reset){
+  const exp = picked().reduce((a, c) => a + +c.dataset.due, 0);
+  if(reset) $("sCounted").value = exp;
+  const got = +$("sCounted").value || 0, diff = got - exp;
+  $("sDiff").style.color = diff < 0 ? "#a3271a" : "";
+  $("sDiff").textContent = "Should be " + money(exp) + (diff === 0 ? " · matches" : diff < 0 ? " · SHORT " + money(-diff) : " · extra " + money(diff));
+  $("sOk").disabled = !picked().length;
+}
+$("sList").onchange = () => syncSettle(true);
+$("sCounted").oninput = () => syncSettle(false);
+$("sOk").onclick = async () => {
+  try{
+    const r = await api(`/api/riders/${settleRider.id}/settle`, { method:"POST", body:{ counted:$("sCounted").value, order_ids: picked().map(c => +c.dataset.o), note:$("sNote").value } });
+    sDlg.close();
+    toast(r.difference === 0 ? "Cash received: " + money(r.counted) : (r.difference < 0 ? "Received " + money(r.counted) + ". Rider is SHORT " + money(-r.difference) : "Received " + money(r.counted) + ". Extra " + money(r.difference)), r.difference < 0);
+    load();
+  }catch(err){ toast(err.message, true); }
+};
+
+function connect(){
+  const ws = new WebSocket(POS.wsUrl());
+  ws.onopen = () => { $("dot").classList.add("on"); load().catch(() => {}); };
+  ws.onclose = () => { $("dot").classList.remove("on"); setTimeout(connect, 2000); };
+  ws.onmessage = ev => { const m = JSON.parse(ev.data); if(["order_new","order_updated","order_edited"].includes(m.type)) load().catch(() => {}); };
+}
+setInterval(() => load().catch(() => {}), 60000);
+POS.ready.then(() => {
+  const u = POS.user(); if(u && u.role === "kitchen") return location.replace("/kitchen.html");
+  load().catch(err => toast(err.message, true)); connect();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#2b2420">
+<title>License</title>
+<style>
+  :root{--bg:#f4efe8;--panel:#fffaf3;--ink:#2b2420;--muted:#7d7066;--line:#e0d6ca;--accent:#c93c26}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif}
+  button,textarea{font:inherit}
+  button{cursor:pointer}
+  button:focus-visible,textarea:focus-visible{outline:3px solid #1b6fd1;outline-offset:1px}
+  header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--ink);color:#fff;position:sticky;top:0;z-index:5}
+  header h1{margin:0;font-size:19px}header a{color:#fff;font-size:14px}
+  .wrap{max-width:640px;margin:0 auto;padding:12px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0;border-left:6px solid var(--line)}
+  .card.ok{border-left-color:#2e8b4f}.card.warn{border-left-color:#d99a00}.card.bad{border-left-color:#c0301f}
+  .muted{color:var(--muted);font-size:14px}
+  .id{font:700 26px ui-monospace,Consolas,monospace;letter-spacing:2px;margin:6px 0}
+  .btn{padding:9px 16px;border:1px solid var(--line);background:#fff;border-radius:8px;font-weight:600}
+  .btn.main{background:var(--accent);border-color:var(--accent);color:#fff}
+  textarea{width:100%;min-height:90px;padding:8px;border:1px solid var(--line);border-radius:8px;font-family:ui-monospace,Consolas,monospace;font-size:13px}
+  #msg{margin-top:8px;font-weight:600}
+</style>
+</head>
+<body>
+<header><h1>License</h1><a href="/" style="margin-left:auto">Home</a></header>
+<div class="wrap">
+  <div class="card" id="state">Loading…</div>
+  <div class="card">
+    <b>Install ID of this shop</b>
+    <div class="id" id="iid">…</div>
+    <div class="muted">Send this ID to the seller to get a license key. It belongs to this computer and this database.</div>
+    <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="copy">Copy ID</button><a class="btn" id="wa" href="#" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">Send on WhatsApp</a></div>
+  </div>
+  <div class="card" id="keyCard">
+    <label for="key"><b>Paste the license key</b></label>
+    <div class="muted" style="margin:4px 0 8px">It starts with PPOS1-. Only the manager can save it.</div>
+    <textarea id="key" spellcheck="false" autocomplete="off" placeholder="PPOS1-..."></textarea>
+    <div style="margin-top:8px"><button class="btn main" id="save">Save key</button></div>
+    <div id="msg" role="status"></div>
+  </div>
+</div>
+<script src="/auth.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const CLS = { licensed: "ok", trial: "warn", expiring: "warn", moved: "bad", grace: "bad", expired: "bad" };
+const TITLE = { licensed: "Licensed", trial: "Free trial", expiring: "License ends soon", moved: "Key is for another computer", grace: "License ended", expired: "New orders stopped" };
+let cur = null;
+function draw(d){
+  cur = d;
+  const box = $("state"); box.className = "card " + (CLS[d.state] || "warn");
+  box.innerHTML = "";
+  const h = document.createElement("div"); h.style.cssText = "font-weight:700;font-size:18px"; h.textContent = TITLE[d.state] || d.state;
+  const m = document.createElement("div"); m.className = "muted"; m.style.marginTop = "4px"; m.textContent = d.message || "";
+  box.append(h, m);
+  if (d.shop || d.expires) { const x = document.createElement("div"); x.className = "muted"; x.style.marginTop = "4px"; x.textContent = (d.shop ? "Shop: " + d.shop : "") + (d.expires ? (d.shop ? " · " : "") + "Ends: " + d.expires : ""); box.append(x); }
+  if (!d.sellerSetup) { const w = document.createElement("div"); w.style.cssText = "margin-top:6px;color:#c0301f;font-weight:600"; w.textContent = "Licensing is not set up in this copy yet (seller: license-pub.js missing)."; box.append(w); }
+  $("iid").textContent = d.installId || "?";
+  const text = `Pizza POS license, please. Install ID: ${d.installId}`;
+  $("wa").href = "https://wa.me/?text=" + encodeURIComponent(text);
+}
+async function load(){
+  try { const r = await fetch("/api/license"); draw(await r.json()); }
+  catch(e){ $("state").textContent = "Could not read the license: " + e.message; }
+}
+$("copy").onclick = async () => {
+  const v = cur && cur.installId; if(!v) return;
+  try { await navigator.clipboard.writeText(v); $("copy").textContent = "Copied"; }
+  catch { prompt("Copy this Install ID:", v); }
+};
+$("save").onclick = async () => {
+  const key = $("key").value.trim(); $("msg").style.color = "";
+  if(!key){ $("msg").textContent = "Paste the key first."; return; }
+  $("save").disabled = true; $("msg").textContent = "Checking…";
+  try {
+    const r = await fetch("/api/license", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key }) });
+    const d = await r.json(); if(!r.ok) throw new Error(d.error || "Not saved");
+    draw(d); $("key").value = ""; $("msg").style.color = "#2e8b4f"; $("msg").textContent = "Saved. " + (d.message || "");
+  } catch(e){ $("msg").style.color = "#c0301f"; $("msg").textContent = e.message; }
+  $("save").disabled = false;
+};
+load();
+POS.ready.then(() => { if(!POS.is("manager")) { $("save").disabled = true; $("msg").textContent = "Only the manager can save a key. Log in as manager."; } }).catch(() => {});
+</script>
+</body>
+</html>

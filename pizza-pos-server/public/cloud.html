@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#2b2420">
+<title>Online backup</title>
+<style>
+  :root{--bg:#f4efe8;--panel:#fffaf3;--ink:#2b2420;--muted:#7d7066;--line:#e0d6ca;--accent:#c93c26;--ok:#2f8f4e;--bad:#a3271a}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif}
+  button{font:inherit;cursor:pointer}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #1b6fd1;outline-offset:1px}
+  header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--ink);color:#fff;position:sticky;top:0;z-index:5}
+  header h1{margin:0;font-size:19px;flex:1}
+  header a{color:#fff;font-size:14px}
+  .wrap{max-width:640px;margin:0 auto;padding:12px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+  .card h2{margin:0 0 8px;font-size:17px}
+  .muted{color:var(--muted);font-size:14px;line-height:1.5}
+  label{display:block;font-size:14px;color:var(--muted);margin-top:10px}
+  input[type=text],input[type=password],input[type=number]{width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;font:inherit;margin-top:3px;background:#fff;color:var(--ink)}
+  .check{display:flex;gap:8px;align-items:center;color:var(--ink);font-size:16px;margin-top:6px}
+  .check input{width:auto}
+  .primary{width:100%;margin-top:12px;padding:14px;border:0;border-radius:10px;background:var(--accent);color:#fff;font-size:17px;font-weight:800}
+  .primary:disabled{background:#cdb8b2}
+  .ghost{padding:10px 12px;border:1px solid var(--line);background:#fff;border-radius:8px;font-weight:600}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  .status{border-radius:10px;padding:10px 12px;font-size:15px;line-height:1.45;margin-top:8px}
+  .status.ok{background:#e1f3e7;color:#1c6a37}
+  .status.bad{background:#fbe3df;color:#8c2113}
+  .status.idle{background:#eee8de;color:var(--muted)}
+  .line{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+  .line:first-of-type{border-top:0}
+  .empty{color:var(--muted);text-align:center;padding:14px}
+  details{margin-top:10px}
+  summary{cursor:pointer;color:var(--accent);font-weight:600}
+  ol{padding-left:20px;margin:8px 0;line-height:1.55;font-size:14px}
+  .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:10px;display:none;z-index:9;max-width:90vw}
+  .toast.err{background:var(--bad)}
+</style>
+</head>
+<body>
+<header><h1>Online backup</h1><a href="/cashier.html">Back to cashier</a></header>
+<div class="wrap">
+
+  <div class="card">
+    <h2>Why an online copy?</h2>
+    <div class="muted">The daily backup is saved on this PC (and a USB drive if you set one). If the PC is stolen, burnt or its disk dies, those copies go with it. An online copy keeps your orders, menu, staff and cash records safe somewhere else. The shop works without internet; the copy is sent when internet is available.</div>
+    <details>
+      <summary>How to get a free online space (Backblaze B2, 10 GB, no credit card)</summary>
+      <ol>
+        <li>Sign up at backblaze.com and open <b>B2 Cloud Storage</b>.</li>
+        <li><b>Buckets</b> > Create a bucket. Keep it <b>Private</b>. Note its name and its <b>Endpoint</b> (looks like <i>s3.us-west-004.backblazeb2.com</i>).</li>
+        <li>On the bucket, set <b>Lifecycle Settings</b> to <i>Keep only the last version of the file</i> (so deleted old copies really free space).</li>
+        <li><b>Application Keys</b> > Add a new key, only for this bucket, with read and write access. Copy the <b>keyID</b> and the <b>applicationKey</b> now (the key is shown only once).</li>
+        <li>Type them below. The region is the middle part of the endpoint (for example <i>us-west-004</i>), it fills in by itself.</li>
+      </ol>
+      <div class="muted">Cloudflare R2, Amazon S3, Wasabi and MinIO also work: use their endpoint, bucket and keys (for R2 the region is <i>auto</i>).</div>
+    </details>
+  </div>
+
+  <div class="card">
+    <h2>Settings</h2>
+    <label class="check"><input type="checkbox" id="on"> Keep an online copy of every backup</label>
+    <label for="endpoint">Endpoint</label><input type="text" id="endpoint" placeholder="s3.us-west-004.backblazeb2.com" autocomplete="off" autocapitalize="off">
+    <label for="region">Region (leave empty to take it from the endpoint)</label><input type="text" id="region" placeholder="us-west-004" autocomplete="off" autocapitalize="off">
+    <label for="bucket">Bucket name</label><input type="text" id="bucket" autocomplete="off" autocapitalize="off">
+    <label for="keyid">Key ID</label><input type="text" id="keyid" autocomplete="off" autocapitalize="off">
+    <label for="secret">Application key</label><input type="password" id="secret" autocomplete="new-password">
+    <div class="muted" id="secretNote"></div>
+    <div class="two">
+      <div><label for="prefix">Folder in the bucket</label><input type="text" id="prefix" placeholder="pizza-backups/" autocomplete="off" autocapitalize="off"></div>
+      <div><label for="keep">Keep online (days)</label><input type="number" id="keep" min="1" max="3650" inputmode="numeric"></div>
+    </div>
+    <label for="pass">Passphrase to lock the copies (optional)</label><input type="password" id="pass" autocomplete="new-password">
+    <div class="muted" id="passNote">Backups contain customer phone numbers and addresses. With a passphrase they are locked before leaving this PC. <b>If you forget the passphrase nobody can open them. Write it down.</b></div>
+    <label class="check" id="clearRow" hidden><input type="checkbox" id="clearPass"> Remove the passphrase (new copies will not be locked)</label>
+    <button class="primary" id="save">Save</button>
+    <div class="two">
+      <button class="ghost" id="test">Test connection</button>
+      <button class="ghost" id="sync">Upload now</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Status</h2>
+    <div id="status" class="status idle">Loading...</div>
+  </div>
+
+  <div class="card">
+    <h2>Copies online</h2>
+    <button class="ghost" id="refresh" style="width:100%">Show the copies in the bucket</button>
+    <div id="list" style="margin-top:8px"></div>
+    <div class="muted" style="margin-top:8px">To restore from an online copy: press <b>Copy to this PC</b>, then follow "Restore" in the README (stop the server, copy the file over <i>pizza.db</i>). On a new PC without this screen, download the file from the website of your storage and open it with <i>node ungz.js file.db.gz</i>.</div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="/auth.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const when = iso => iso ? new Date(iso).toLocaleString("en-GB", { day:"numeric", month:"short", hour:"2-digit", minute:"2-digit", hour12:false }) : "never";
+let cfg = null;
+
+function toast(msg, err){ const t = $("toast"); t.textContent = msg; t.className = "toast" + (err ? " err" : ""); t.style.display = "block"; clearTimeout(toast.h); toast.h = setTimeout(()=>t.style.display="none", 4200); }
+async function api(url, method, body){
+  const r = await fetch(url, method ? { method, headers:{"Content-Type":"application/json"}, body: JSON.stringify(body || {}) } : undefined);
+  const d = await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(d.error || "Request failed");
+  return d;
+}
+
+function show(d){
+  cfg = d.config;
+  $("on").checked = cfg.enabled; $("endpoint").value = cfg.endpoint; $("region").value = cfg.region; $("bucket").value = cfg.bucket;
+  $("keyid").value = cfg.accessKeyId; $("secret").value = ""; $("prefix").value = cfg.prefix; $("keep").value = cfg.keepDays; $("pass").value = ""; $("clearPass").checked = false;
+  $("secretNote").textContent = cfg.hasSecret ? "A key is saved. Leave this empty to keep it." : "";
+  $("clearRow").hidden = !cfg.hasPassphrase;
+  $("passNote").innerHTML = cfg.hasPassphrase ? "<b>A passphrase is set.</b> New copies are locked. Leave the field empty to keep it, or type a new one to change it. <b>Old copies stay locked with the old passphrase.</b>"
+    : "Backups contain customer phone numbers and addresses. With a passphrase they are locked before leaving this PC. <b>If you forget the passphrase nobody can open them. Write it down.</b>";
+  const s = d.state, el = $("status");
+  if(!cfg.enabled){ el.className = "status idle"; el.textContent = "Switched off. Only this PC keeps backups."; return; }
+  if(s.lastError){
+    el.className = "status bad";
+    el.innerHTML = esc(s.lastError) + `<br>Waiting to upload: <b>${s.pending}</b> · Last success: ${when(s.lastOk)}`;
+  } else if(s.lastOk){
+    el.className = "status ok";
+    el.innerHTML = `Working. Last upload check: ${when(s.lastOk)}<br>Online: <b>${s.uploaded}</b> · Waiting to upload: <b>${s.pending}</b>`;
+  } else {
+    el.className = "status idle";
+    el.textContent = s.pending ? `Waiting to upload ${s.pending} backup(s). Press Upload now.` : "Nothing uploaded yet. Press Save, then Upload now.";
+  }
+}
+
+async function load(){ show(await api("/api/cloud")); }
+
+function form(){
+  const b = { enabled:$("on").checked, endpoint:$("endpoint").value, region:$("region").value, bucket:$("bucket").value,
+    accessKeyId:$("keyid").value, prefix:$("prefix").value, keepDays:Number($("keep").value) };
+  if($("secret").value) b.secretAccessKey = $("secret").value;
+  if($("pass").value) b.passphrase = $("pass").value;
+  if($("clearPass").checked) b.clearPassphrase = true;
+  return b;
+}
+async function saveForm(){ show(await api("/api/cloud", "PUT", form())); }
+
+$("save").onclick = async () => {
+  $("save").disabled = true;
+  try{ await saveForm(); toast("Saved"); } catch(e){ toast(e.message, true); }
+  $("save").disabled = false;
+};
+$("test").onclick = async () => {
+  $("test").disabled = true; toast("Testing...");
+  try{ await saveForm(); await api("/api/cloud/test", "POST"); toast("Connected. The storage accepts files from this PC"); }
+  catch(e){ toast(e.message, true); }
+  $("test").disabled = false;
+};
+$("sync").onclick = async () => {
+  $("sync").disabled = true; toast("Uploading...");
+  try{
+    await saveForm();
+    const r = await api("/api/cloud/sync", "POST", {});
+    show(r);
+    toast(r.error ? r.error : r.sent ? r.sent + " backup(s) uploaded" : "Everything is already online", !!r.error && !r.sent);
+  }catch(e){ toast(e.message, true); }
+  $("sync").disabled = false;
+};
+
+$("refresh").onclick = async () => {
+  $("list").innerHTML = '<div class="empty">Loading...</div>';
+  try{
+    const items = await api("/api/cloud/list");
+    $("list").innerHTML = items.length ? items.map(o => `<div class="line"><span>${esc(o.name.replace(/^pizza-/, "").replace(/\.db\.gz(\.enc)?$/, "").replace("_", " "))}${o.name.endsWith(".enc") ? " 🔒" : ""} <span class="muted">${Math.max(1, Math.round(o.size / 1024))} KB</span></span><button class="ghost" data-n="${esc(o.name)}">Copy to this PC</button></div>`).join("")
+      : '<div class="empty">No backups online yet</div>';
+  }catch(e){ $("list").innerHTML = ""; toast(e.message, true); }
+};
+$("list").onclick = async e => {
+  const b = e.target.closest("button"); if(!b) return;
+  b.disabled = true;
+  try{ const r = await api("/api/cloud/fetch", "POST", { name: b.dataset.n }); toast("Saved on this PC as " + r.file + ". See Backup > Saved copies"); }
+  catch(err){ toast(err.message, true); }
+  b.disabled = false;
+};
+
+POS.ready.then(() => {
+  if(!POS.is()){ location.replace("/cashier.html"); return; }        // managers only
+  load().catch(err => toast(err.message, true));
+});
+</script>
+</body>
+</html>

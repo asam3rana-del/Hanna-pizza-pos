@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#2b2420">
+<title>Profit &amp; Loss</title>
+<style>
+  :root{--bg:#f4efe8;--panel:#fffaf3;--ink:#2b2420;--muted:#7d7066;--line:#e0d6ca;--accent:#c93c26;--ok:#2e8b4f;--bad:#c0392b}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif}
+  button,input{font:inherit}
+  button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #1b6fd1;outline-offset:1px}
+  header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--ink);color:#fff;position:sticky;top:0;z-index:5;flex-wrap:wrap}
+  header h1{margin:0;font-size:19px}header a{color:#fff;font-size:14px}
+  .wrap{max-width:1000px;margin:0 auto;padding:12px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0}
+  .muted{color:var(--muted);font-size:14px}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap}
+  .tab{padding:9px 16px;border:1px solid var(--line);border-radius:999px;background:#fff;cursor:pointer;font-weight:700}
+  .tab[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .bar{display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin-top:10px}
+  .bar label{font-size:13px;color:var(--muted)}
+  .bar input{display:block;padding:7px;border:1px solid var(--line);border-radius:8px;margin-top:2px}
+  .btn{padding:8px 14px;border:0;border-radius:8px;background:var(--accent);color:#fff;font-weight:700;cursor:pointer}
+  .btn.light{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+  .k{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px}
+  .k small{display:block;color:var(--muted);font-size:13px}.k b{display:block;font-size:22px;margin:2px 0}
+  .k.big{border:2px solid var(--ok)}.k.big.neg{border-color:var(--bad)}
+  .neg{color:var(--bad)}.pos{color:var(--ok)}
+  .formula{font-size:14px;line-height:1.7}
+  .scroll{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:14px;background:#fff}
+  th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+  th:first-child,td:first-child{text-align:left}
+  th{background:#efe6da;position:sticky;top:0;font-size:13px}
+  th:first-child,td:first-child{position:sticky;left:0;z-index:1;background:inherit}
+  td:first-child{background:#fff}tr.total td:first-child{background:#f6efe5}th:first-child{z-index:2;background:#efe6da}
+  tr.row{cursor:pointer}tr.row:hover td{background:#fbf5ec}
+  tr.none td{color:#b5a99d}
+  tr.total td{font-weight:800;background:#f6efe5}
+  tr.det td{background:#fcf8f2;text-align:left;white-space:normal}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}.chip{background:#fff;border:1px solid var(--line);border-radius:8px;padding:3px 8px;font-size:13px}
+  .cat{display:grid;grid-template-columns:150px 1fr 110px 60px;gap:8px;align-items:center;padding:4px 0;font-size:14px}
+  .cat .b{height:12px;background:var(--accent);border-radius:6px;opacity:.75}
+  .note{background:#fff3cd;border:1px solid #f0d78c;border-radius:10px;padding:8px 10px;font-size:14px;margin:8px 0}
+  .err{color:var(--bad);font-weight:700}
+  @media print{header,.noprint{display:none!important}body{background:#fff}.card{border:0;padding:0}th{position:static}}
+</style>
+</head>
+<body>
+<header><h1>Profit &amp; Loss</h1><a href="/reports.html" style="margin-left:auto">Reports</a><a href="/cash.html">Cash drawer</a><a href="/">Home</a></header>
+<div class="wrap">
+  <div class="card noprint">
+    <div class="tabs" role="group" aria-label="View">
+      <button class="tab" data-by="day" aria-pressed="true">Daily</button>
+      <button class="tab" data-by="week" aria-pressed="false">Weekly</button>
+      <button class="tab" data-by="month" aria-pressed="false">Monthly</button>
+    </div>
+    <div class="bar">
+      <label>From<input type="date" id="from"></label>
+      <label>To<input type="date" id="to"></label>
+      <button class="btn" id="go">Show</button>
+      <span id="quick" class="tabs"></span>
+      <span style="margin-left:auto" class="tabs"><button class="btn light" id="csv">Download (Excel CSV)</button><button class="btn light" id="print">Print</button></span>
+    </div>
+  </div>
+  <div id="out"><div class="card muted">Loading…</div></div>
+</div>
+<script src="/auth.js"></script>
+<script>
+// Step 255: Profit & Loss by day / week / month. Reads only.
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const rs = n => (n < 0 ? "-" : "") + "Rs " + Math.abs(Math.round(n)).toLocaleString("en-US");
+const pc = n => n === null || n === undefined ? "–" : n + "%";
+const ch = n => n === null || n === undefined ? "" : `<span class="${n < 0 ? "neg" : "pos"}">${n > 0 ? "▲ +" : n < 0 ? "▼ " : ""}${n}%</span>`;
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+let by = "day", P = null, open = new Set();
+async function api(url){ const r = await fetch(url); const d = await r.json().catch(() => ({})); if(!r.ok) throw new Error(d.error || "Request failed"); return d; }
+
+function quick(){
+  const t = P ? P.today : ymd(new Date()), [y, m] = t.split("-").map(Number);
+  const opts = by === "day" ? [["This month", t.slice(0, 8) + "01", t], ["Last month", ymd(new Date(y, m - 2, 1)), ymd(new Date(y, m - 1, 0))], ["Last 7 days", ymd(new Date(y, m - 1, Number(t.slice(8)) - 6)), t]]
+    : by === "week" ? [["Last 8 weeks", "", ""], ["Last 13 weeks", ymd(new Date(y, m - 1, Number(t.slice(8)) - 7 * 12)), t]]
+    : [["This year", y + "-01-01", t], ["Last 12 months", ymd(new Date(y, m - 12, 1)), t], ["Last year", (y - 1) + "-01-01", (y - 1) + "-12-31"]];
+  $("quick").innerHTML = opts.map((o, i) => `<button class="tab" data-q="${i}">${esc(o[0])}</button>`).join("");
+  $("quick").querySelectorAll("[data-q]").forEach(b => b.onclick = () => { const o = opts[b.dataset.q]; $("from").value = o[1]; $("to").value = o[2]; load(); });
+}
+
+async function load(){
+  try{
+    const q = new URLSearchParams({ by }); if($("from").value) q.set("from", $("from").value); if($("to").value) q.set("to", $("to").value);
+    P = await api("/api/reports/pl?" + q);
+    $("from").value = P.from; $("to").value = P.to; quick(); draw();
+  }catch(e){ $("out").innerHTML = `<div class="card err">${esc(e.message)}</div>`; }
+}
+
+function draw(){
+  const T = P.totals, word = { day: "day", week: "week", month: "month" }[by];
+  let h = "";
+  if(!P.tracked) h += `<div class="note"><b>Ingredient costs are not entered yet</b>, so "Ingredients" here is what was <i>paid</i> for ingredients (cash out / expenses), not what was used. Put a cost on each ingredient in Stock and recipes in the Menu editor for the true figure.</div>`;
+  if(P.noCategory) h += `<div class="note">Some cash taken out of the drawer has <b>no category</b> (older entries). It is counted as an expense under "No category".</div>`;
+  h += `<div class="card"><div class="muted">${esc(P.from)} to ${esc(P.to)} · ${T.orders} orders · ${T.daysOpen} day${T.daysOpen === 1 ? "" : "s"} with sales</div>
+    <div class="cards" style="margin-top:8px">
+      <div class="k"><small>Net sales</small><b>${rs(T.netSales)}</b><small>${P.previous.salesChange === null ? "&nbsp;" : ch(P.previous.salesChange) + " vs before"}</small></div>
+      <div class="k"><small>Ingredients ${P.tracked ? "used" : "paid"}</small><b>${rs(P.tracked ? T.food : (T.byCategory.Ingredients || 0))}</b><small>${P.tracked ? pc(T.foodPct) + " of sales" : "&nbsp;"}</small></div>
+      ${P.tracked ? `<div class="k"><small>Thrown away (waste)</small><b>${rs(T.waste)}</b><small>&nbsp;</small></div>` : ""}
+      <div class="k"><small>Expenses${P.tracked ? "" : " (with ingredients)"}</small><b>${rs(T.expenses)}</b><small>salary, rent, gas, petrol…</small></div>
+      <div class="k big ${T.profit < 0 ? "neg" : ""}"><small>${T.profit < 0 ? "Loss" : "Profit"}</small><b class="${T.profit < 0 ? "neg" : "pos"}">${rs(T.profit)}</b><small>${pc(T.margin)} of sales${P.previous.profitChange === null ? "" : " · " + ch(P.previous.profitChange)}</small></div>
+      ${by === "month" && T.owed > 0 ? `<div class="k"><small>Still to pay (bills, salary)</small><b class="neg">${rs(T.owed)}</b><small>after that: ${rs(T.profitAfterOwed)}</small></div>` : ""}
+    </div>
+    <div class="formula muted" style="margin-top:8px">Sales ${rs(T.sales)}${T.refunds ? ` − refunds ${rs(T.refunds)}` : ""} = <b>${rs(T.netSales)}</b>
+      ${P.tracked ? ` − ingredients used ${rs(T.food)}${T.waste ? ` − waste ${rs(T.waste)}` : ""} = gross profit <b>${rs(T.gross)}</b>` : ""}
+      − expenses ${rs(T.expenses)} = <b class="${T.profit < 0 ? "neg" : "pos"}">${rs(T.profit)}</b>
+      ${T.daysOpen ? ` · about <b>${rs(T.profitPerOpenDay)}</b> per day open` : ""}</div>
+    ${P.tracked && T.stockBought ? `<div class="muted" style="margin-top:4px">Stock bought in this time: ${rs(T.stockBought)} (not added again: ingredients count when they are used).</div>` : ""}
+    <div class="muted" style="margin-top:4px">Before (${esc(P.previous.from)} to ${esc(P.previous.to)}): net sales ${rs(P.previous.netSales)}, ${P.previous.profit < 0 ? "loss" : "profit"} ${rs(P.previous.profit)}.
+      ${P.best ? ` Best ${word}: <b>${esc(P.best.label)}</b> ${rs(P.best.profit)}.` : ""}${P.worst ? ` Weakest: <b>${esc(P.worst.label)}</b> ${rs(P.worst.profit)}.` : ""}</div>
+  </div>`;
+
+  // by category
+  const cats = P.categories.map(c => [c, T.byCategory[c] || 0]).filter(x => x[1] > 0), max = Math.max(1, ...cats.map(x => x[1]));
+  if(cats.length) h += `<div class="card"><b>Expenses by category</b>` + cats.map(([c, v]) => `<div class="cat"><span>${esc(c)}</span><span><span class="b" style="display:block;width:${Math.max(2, v / max * 100)}%"></span></span><span style="text-align:right">${rs(v)}</span><span class="muted" style="text-align:right">${pc(T.expenses ? Math.round(v / T.expenses * 1000) / 10 : null)}</span></div>`).join("") + `</div>`;
+
+  // table
+  const M = by === "month";
+  h += `<div class="card"><b>${{ day: "Day by day", week: "Week by week", month: "Month by month" }[by]}</b> <span class="muted">· tap a row for its expenses</span><div class="scroll" style="margin-top:8px"><table>
+    <thead><tr><th>${{ day: "Day", week: "Week", month: "Month" }[by]}</th><th>Orders</th><th>Net sales</th>${P.tracked ? "<th>Ingredients</th><th>Waste</th><th>Gross</th>" : ""}<th>Expenses</th><th>Profit</th><th>%</th>${M ? "<th>Still to pay</th><th>After that</th>" : ""}</tr></thead><tbody>`;
+  for(const r of P.rows){
+    const none = !r.orders && !r.expenses;
+    h += `<tr class="row ${none ? "none" : ""}" data-k="${esc(r.key)}"><td>${esc(r.label)}${r.partial ? ' <span class="muted">(so far)</span>' : ""}</td><td>${r.orders}</td><td>${rs(r.netSales)}</td>
+      ${P.tracked ? `<td>${rs(r.food)}</td><td>${r.waste ? rs(r.waste) : "–"}</td><td>${rs(r.gross)}</td>` : ""}<td>${rs(r.expenses)}</td>
+      <td class="${r.profit < 0 ? "neg" : ""}"><b>${rs(r.profit)}</b></td><td>${pc(r.margin)}</td>
+      ${M ? `<td>${r.owed && r.owed.total ? `<span class="neg">${rs(r.owed.total)}</span>` : "–"}</td><td>${r.owed ? rs(r.profitAfterOwed) : "–"}</td>` : ""}</tr>`;
+    if(open.has(r.key)){
+      const c = Object.entries(r.byCategory).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
+      const owed = r.owed && r.owed.total ? `<div style="margin-top:6px"><b>Still to pay for ${esc(r.label)}:</b> <span class="chips">${[...r.owed.bills.map(b => `<span class="chip">${esc(b.name)} ${rs(b.amount)}</span>`), ...r.owed.salary.map(s => `<span class="chip">Salary ${esc(s.name)} ${rs(s.amount)}</span>`)].join("")}</span></div>` : "";
+      h += `<tr class="det"><td colspan="${(P.tracked ? 9 : 6) + (M ? 2 : 0)}">
+        <div class="chips">${c.length ? c.map(([k, v]) => `<span class="chip">${esc(k)} <b>${rs(v)}</b></span>`).join("") : '<span class="muted">No expenses written down.</span>'}</div>
+        <div class="muted" style="margin-top:6px">Sales ${rs(r.sales)} (discounts given ${rs(r.discount)}, delivery charges ${rs(r.deliveryFees)})${r.refunds ? `, refunds ${rs(r.refunds)}` : ""} · average order ${rs(r.avgOrder)}${P.tracked ? ` · ingredients ${pc(r.foodPct)} of sales` : ""}${r.stockBought ? ` · stock bought ${rs(r.stockBought)}` : ""}</div>${owed}
+        <div style="margin-top:6px"><a href="/reports.html?from=${esc(r.from)}&to=${esc(r.to)}">Full report for ${esc(r.label)} →</a></div></td></tr>`;
+    }
+  }
+  h += `<tr class="total"><td>Total</td><td>${T.orders}</td><td>${rs(T.netSales)}</td>${P.tracked ? `<td>${rs(T.food)}</td><td>${rs(T.waste)}</td><td>${rs(T.gross)}</td>` : ""}<td>${rs(T.expenses)}</td><td class="${T.profit < 0 ? "neg" : ""}">${rs(T.profit)}</td><td>${pc(T.margin)}</td>${M ? `<td>${T.owed ? rs(T.owed) : "–"}</td><td>${rs(T.profitAfterOwed)}</td>` : ""}</tr>`;
+  h += `</tbody></table></div></div>
+  <div class="card muted">How it is worked out: sales are orders not cancelled (by the day the order was taken), less money given back. Ingredients count when an order uses them, at the cost on that day; thrown-away stock at today's cost. Expenses are everything written down as cash taken out of the drawer or paid outside it (salary, advances, petrol, rent, electricity, gas…), on the day it was paid${P.tracked ? "; buying ingredients is not an expense here because they count when used" : ""}. Money the owner puts in the drawer is not sales.</div>`;
+  $("out").innerHTML = h;
+  $("out").querySelectorAll("tr.row").forEach(tr => tr.onclick = () => { const k = tr.dataset.k; open.has(k) ? open.delete(k) : open.add(k); draw(); });
+}
+
+function csv(){
+  if(!P) return;
+  const q = v => { const s = String(v ?? ""); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const head = ["Period", "From", "To", "Orders", "Sales", "Discounts", "Delivery charges", "Refunds", "Net sales"].concat(P.tracked ? ["Ingredients used", "Waste", "Gross profit"] : [], P.categories, ["Expenses total", "Profit", "Margin %"], by === "month" ? ["Still to pay", "Profit after that"] : []);
+  const line = (label, r) => [label, r.from || P.from, r.to || P.to, r.orders, r.sales, r.discount, r.deliveryFees, r.refunds, r.netSales].concat(P.tracked ? [r.food, r.waste, r.gross] : [], P.categories.map(c => r.byCategory[c] || 0), [r.expenses, r.profit, r.margin ?? ""],
+    by === "month" ? (r.owed !== undefined ? [r.owed ? r.owed.total : "", r.owed ? r.profitAfterOwed : ""] : [P.totals.owed, P.totals.profitAfterOwed]) : []);
+  const rows = [head, ...P.rows.map(r => line(r.label, r)), line("Total", P.totals)];
+  const blob = new Blob(["﻿" + rows.map(r => r.map(q).join(",")).join("\r\n")], { type: "text/csv" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `profit-${by}-${P.from}-to-${P.to}.csv`; document.body.appendChild(a); a.click(); a.remove();
+}
+
+document.querySelectorAll(".tab[data-by]").forEach(b => b.onclick = () => {
+  by = b.dataset.by; open.clear(); document.querySelectorAll(".tab[data-by]").forEach(x => x.setAttribute("aria-pressed", x === b)); $("from").value = ""; $("to").value = ""; load();
+});
+$("go").onclick = load; $("csv").onclick = csv; $("print").onclick = () => window.print();
+const u = new URLSearchParams(location.search);
+if(["day", "week", "month"].includes(u.get("by"))){ by = u.get("by"); document.querySelectorAll(".tab[data-by]").forEach(x => x.setAttribute("aria-pressed", x.dataset.by === by)); }
+if(u.get("from")) $("from").value = u.get("from"); if(u.get("to")) $("to").value = u.get("to");
+POS.ready.then(() => { if(!POS.is()){ location.replace("/cashier.html"); return; } load(); });   // managers only
+</script>
+</body>
+</html>

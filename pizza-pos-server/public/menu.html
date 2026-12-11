@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#2b2420">
+<title>Menu editor</title>
+<style>
+  :root{--bg:#f4efe8;--panel:#fffaf3;--ink:#2b2420;--muted:#7d7066;--line:#e0d6ca;--accent:#c93c26;--ok:#2f8f4e}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif}
+  button{font:inherit;cursor:pointer}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #1b6fd1;outline-offset:1px}
+  header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--ink);color:#fff;position:sticky;top:0;z-index:5}
+  header h1{margin:0;font-size:19px;flex:1}
+  header a{color:#fff;font-size:14px}
+  .wrap{max-width:760px;margin:0 auto;padding:12px}
+  .bar{display:flex;gap:8px;margin-bottom:10px}
+  .bar input[type=search]{flex:1;padding:11px;border:1px solid var(--line);border-radius:8px;font:inherit}
+  .primary{padding:12px 16px;border:0;border-radius:10px;background:var(--accent);color:#fff;font-weight:800}
+  .ghost{padding:9px 12px;border:1px solid var(--line);background:#fff;border-radius:8px;font-weight:600}
+  h2{font-size:16px;margin:16px 4px 6px}
+  .row{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:6px}
+  .row.hidden{opacity:.55}
+  .row .info{flex:1;min-width:0}
+  .row .name{font-weight:700}
+  .row .pr{color:var(--muted);font-size:14px}
+  .tag{font-size:12px;background:#e4e4e4;border-radius:10px;padding:1px 8px;margin-left:6px}
+  .empty{color:var(--muted);text-align:center;padding:30px}
+  .sw{display:flex;gap:6px;margin:12px 4px 0;align-items:center;color:var(--muted);font-size:14px}
+  dialog{border:0;border-radius:14px;padding:18px;width:min(94vw,420px)}
+  dialog::backdrop{background:rgba(0,0,0,.5)}
+  dialog h3{margin:0 0 8px}
+  dialog label{display:block;font-size:14px;color:var(--muted);margin-top:8px}
+  dialog input{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;font:inherit;margin-top:3px;color:var(--ink)}
+  .prow{display:grid;grid-template-columns:1fr 1fr 42px;gap:6px;margin-top:6px}
+  .prow button{border:1px solid var(--line);background:#fff;border-radius:8px;font-size:18px}
+  .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:10px;display:none;z-index:9}
+  .toast.err{background:#a3271a}
+</style>
+</head>
+<body>
+<header><h1>Menu editor</h1><a href="/cashier.html">Back to cashier</a></header>
+<div class="wrap">
+  <div class="bar"><input type="search" id="q" placeholder="Search item" aria-label="Search item"><button class="primary" id="add">Add item</button></div>
+  <div id="list"></div>
+  <label class="sw"><input type="checkbox" id="showHidden"> Show hidden items</label>
+  <div class="card" style="background:var(--panel,#fffaf3);border:1px solid var(--line,#e0d6ca);border-radius:12px;padding:10px 12px;margin:10px 0">
+    <b>Extras / toppings</b> (Step 240)
+    <div style="color:var(--muted);font-size:13px;margin:4px 0 8px">Put an item in the category <b>Extras</b> (for example Extra Cheese, Stuffed Crust, Thin Crust): it is not shown as an item, the cashier gets it as a choice after picking a pizza. Give it the same sizes as the pizza (Small / Medium / Large) or one "Regular" price for every size. Its recipe in Stock is taken off like any item.</div>
+    <label for="xFor" style="font-size:14px">Offer extras for these categories (comma between)</label>
+    <div style="display:flex;gap:6px;margin-top:4px"><input id="xFor" maxlength="200" autocomplete="off" placeholder="Pizza, Burgers" style="flex:1"><button class="ghost" id="xSave">Save</button></div>
+    <div style="margin-top:12px"><b>Half &amp; Half</b> (Step 242)</div>
+    <div style="color:var(--muted);font-size:13px;margin:4px 0 6px">The cashier gets a "Half &amp; Half" tile in these categories: two different items of the same size, each half uses half its recipe. Empty = off.</div>
+    <label for="hFor" style="font-size:14px">Allow halves in these categories</label>
+    <input id="hFor" maxlength="200" autocomplete="off" placeholder="Pizza" style="width:100%;margin-top:4px">
+    <label for="hPrice" style="font-size:14px;display:block;margin-top:6px">Price of a half &amp; half</label>
+    <div style="display:flex;gap:6px;margin-top:4px"><select id="hPrice" style="flex:1"><option value="higher">The dearer half's price</option><option value="average">Average of the two (rounded up to Rs 10)</option></select><button class="ghost" id="hSave">Save</button></div>
+    <div style="margin-top:14px"><b>Choices the cashier must pick</b> (Step 256)</div>
+    <div style="color:var(--muted);font-size:13px;margin:4px 0 6px">For example <b>Crust</b>: Thin Crust / Pan / Stuffed Crust, for Pizza, MUST, choose 1. Each choice is an item in the category <b>Extras</b> (add it above first; price 0 if free, a recipe if it uses stock). The cashier gets the group after the size and can not add the pizza without it. "Ready-picked" is chosen already (the cashier can change it) and is used by "Same as last time".</div>
+    <div id="ogList"></div>
+    <div style="display:flex;gap:6px;margin-top:6px"><button class="ghost" id="ogAdd">+ Add a group</button><button class="primary" id="ogSave" style="margin-left:auto">Save choices</button></div>
+  </div>
+  <p class="pr" style="color:var(--muted);font-size:13px;margin:10px 4px">Changing a price only affects new orders. Old orders and bills keep the price they were sold at. Hidden items disappear from the cashier screen but can be shown again.</p>
+</div>
+
+<dialog id="dlg">
+  <h3 id="dTitle">Add item</h3>
+  <label>Item name<input id="fName" maxlength="60" autocomplete="off"></label>
+  <label>Urdu name for the kitchen (optional)<input id="fUr" dir="rtl" maxlength="60" autocomplete="off" placeholder="چکن تکہ"></label>
+  <label>Category<input id="fCat" list="cats" maxlength="40" placeholder="Pizza, Sides &amp; Drinks, Extras…" autocomplete="off"></label>
+  <datalist id="cats"></datalist>
+  <label>Sizes and prices</label>
+  <div id="prices"></div>
+  <div style="display:flex;gap:6px;margin-top:8px">
+    <button class="ghost" id="addSize" style="flex:1">Add size</button>
+    <button class="ghost" id="preset" style="flex:1">Small / Medium / Large</button>
+  </div>
+  <div style="color:var(--muted);font-size:13px;margin-top:6px">Use one row with size "Regular" for items that have only one size.</div>
+  <details id="dealBox" style="margin-top:10px"><summary><b>Deal contents</b> (only for a deal / combo)</summary>
+    <div style="color:var(--muted);font-size:13px;margin:4px 0 6px">The price above is the deal price. Add what the deal holds: one fixed item, or "any" item of a category in a size (the cashier chooses). Example: any Pizza, Medium, 2 + 1.5L Drink, Regular, 1. Stock and cost come from these items.</div>
+    <div id="dparts"></div>
+    <button class="ghost" id="addPart" style="width:100%;margin-top:6px">Add part</button>
+    <datalist id="itemNames"></datalist>
+  </details>
+  <button class="primary" id="save" style="width:100%;margin-top:12px">Save item</button>
+  <button class="ghost" style="width:100%;margin-top:6px" id="cancel">Cancel</button>
+</dialog>
+<div class="toast" id="toast"></div>
+
+<script src="/auth.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const money = n => "Rs " + Math.round(n).toLocaleString("en-US");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let items = [], editing = null, rows = [], dparts = [];
+
+function toast(msg, err){
+  const t = $("toast"); t.textContent = msg; t.className = "toast" + (err ? " err" : "");
+  t.style.display = "block"; clearTimeout(toast.h); toast.h = setTimeout(()=>t.style.display="none", 2800);
+}
+async function api(url, method, body){
+  const r = await fetch(url, body === undefined && !method ? undefined : { method, headers:{"Content-Type":"application/json"}, body: body === undefined ? undefined : JSON.stringify(body) });
+  const data = await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(data.error || "Request failed");
+  return data;
+}
+
+async function load(){ items = await api("/api/menu?all=1"); render(); try{ const xf = await api("/api/extras-for"); $("xFor").value = (xf.categories || []).join(", "); if(xf.half){ $("hFor").value = xf.half.categories.join(", "); $("hPrice").value = xf.half.price; } }catch(e){} }
+$("hSave").onclick = async () => { try{ const r = await api("/api/half-half", "PUT", { categories: $("hFor").value, price: $("hPrice").value }); $("hFor").value = r.categories.join(", "); $("hPrice").value = r.price; toast(r.categories.length ? "Saved: half & half in " + r.categories.join(", ") : "Half & half switched off"); }catch(e){ toast(e.message, true); } };
+// Step 256: must-choose groups
+let og = [];
+const ogRow = (g, i) => `<div class="ogr" data-i="${i}" style="border:1px solid var(--line,#e0d6ca);border-radius:10px;padding:8px;margin:6px 0;background:#fff">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+    <label style="font-size:13px">Group name<input data-f="name" value="${esc(g.name || "")}" maxlength="30" placeholder="Crust" style="width:100%"></label>
+    <label style="font-size:13px">For categories<input data-f="categories" value="${esc((g.categories || []).join(", "))}" placeholder="Pizza" style="width:100%"></label></div>
+  <label style="font-size:13px;display:block;margin-top:4px">Choices (Extras items, comma between)<input data-f="choices" value="${esc((g.choices || []).join(", "))}" placeholder="Thin Crust, Pan, Stuffed Crust" style="width:100%"></label>
+  <div style="display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-top:4px">
+    <label style="font-size:13px"><input type="checkbox" data-f="required"${g.required ? " checked" : ""}> MUST choose</label>
+    <label style="font-size:13px">How many<input type="number" data-f="max" min="1" max="10" value="${g.max || 1}" style="width:60px"></label>
+    <label style="font-size:13px;flex:1">Ready-picked (optional)<input data-f="default" value="${esc(g.default || "")}" placeholder="Pan" style="width:100%"></label>
+    <button class="ghost" data-del="${i}">Remove</button></div></div>`;
+function ogRead(){ return [...document.querySelectorAll(".ogr")].map(r => { const f = k => r.querySelector(`[data-f="${k}"]`); return { name: f("name").value, categories: f("categories").value, choices: f("choices").value, required: f("required").checked, max: Number(f("max").value) || 1, default: f("default").value.trim() || undefined }; }); }
+function ogDraw(){ $("ogList").innerHTML = og.length ? og.map(ogRow).join("") : '<div style="color:var(--muted);font-size:13px">No groups yet.</div>'; }
+async function ogLoad(){ try{ og = (await api("/api/option-groups")).groups || []; ogDraw(); }catch(e){} }
+$("ogAdd").onclick = () => { og = ogRead(); og.push({ name: "", categories: ["Pizza"], choices: [], required: true, max: 1 }); ogDraw(); };
+$("ogList").onclick = e => { const b = e.target.closest("[data-del]"); if(!b) return; og = ogRead(); og.splice(+b.dataset.del, 1); ogDraw(); };
+$("ogSave").onclick = async () => { try{ const r = await api("/api/option-groups", "PUT", { groups: ogRead() }); og = r.groups; ogDraw(); toast(og.length ? "Saved: " + og.map(g => g.name).join(", ") : "No choice groups"); }catch(e){ toast(e.message, true); } };
+ogLoad();
+$("xSave").onclick = async () => { try{ const r = await api("/api/extras-for", "PUT", { categories: $("xFor").value }); $("xFor").value = r.categories.join(", "); toast("Saved: extras offered for " + (r.categories.join(", ") || "no category")); }catch(e){ toast(e.message, true); } };
+function render(){
+  const q = $("q").value.trim().toLowerCase(), showHidden = $("showHidden").checked;
+  const list = items.filter(i => (showHidden || i.active) && (!q || i.name.toLowerCase().includes(q) || i.category.toLowerCase().includes(q)));
+  $("cats").innerHTML = [...new Set(items.map(i => i.category))].map(c => `<option value="${esc(c)}">`).join("");
+  if(!list.length){ $("list").innerHTML = `<div class="empty">${items.length ? "No items match" : "No items yet. Tap Add item."}</div>`; return; }
+  let html = "", last = null;
+  for(const i of list){
+    if(i.category !== last){ html += `<h2>${esc(i.category)}</h2>`; last = i.category; }
+    const pr = i.prices.map(p => (p.size==="Regular" ? "" : esc(p.size)+" ") + Math.round(p.price)).join(" · ");
+    const dl = i.parts ? " · Deal: " + i.parts.map(p => `${p.qty}× ${p.item_name ? esc(p.item_name) : "any " + esc(p.category)}${p.size !== "Regular" ? " (" + esc(p.size) + ")" : ""}`).join(" + ") : "";   // Step 241
+    html += `<div class="row ${i.active?"":"hidden"}">
+      <div class="info"><div class="name">${esc(i.name)}${i.name_ur ? ` <span dir="rtl" style="font-weight:400;color:var(--muted)">${esc(i.name_ur)}</span>` : ""}${i.active?"":'<span class="tag">Hidden</span>'}</div><div class="pr">${pr}${dl}</div></div>
+      <button class="ghost" data-a="edit" data-id="${i.id}">Edit</button>
+      <button class="ghost" data-a="toggle" data-id="${i.id}">${i.active ? "Hide" : "Show"}</button>
+    </div>`;
+  }
+  $("list").innerHTML = html;
+}
+$("q").oninput = render; $("showHidden").onchange = render;
+
+$("list").onclick = async e => {
+  const b = e.target.closest("button"); if(!b) return;
+  const it = items.find(x => x.id == b.dataset.id); if(!it) return;
+  if(b.dataset.a === "edit") return openDlg(it);
+  try{
+    await api("/api/menu/" + it.id, "PUT", { active: !it.active });
+    toast(it.active ? it.name + " hidden from cashier" : it.name + " is visible again");
+    load();
+  }catch(err){ toast(err.message, true); }
+};
+
+/* ---- add / edit dialog ---- */
+function drawRows(){
+  $("prices").innerHTML = rows.map((r,i) => `<div class="prow">
+    <input data-i="${i}" data-f="size" placeholder="Size" value="${esc(r.size)}" aria-label="Size">
+    <input data-i="${i}" data-f="price" placeholder="Price" type="number" min="0" inputmode="decimal" value="${esc(r.price)}" aria-label="Price">
+    <button data-rm="${i}" aria-label="Remove size">×</button></div>`).join("");
+}
+// Step 241: deal contents rows { kind: "item" | "any", name, size, qty }
+function drawParts(){
+  $("dparts").innerHTML = dparts.map((r,i) => `<div class="prow" style="flex-wrap:wrap;gap:4px">
+    <select data-i="${i}" data-f="kind" aria-label="Fixed item or any of a category"><option value="item"${r.kind === "item" ? " selected" : ""}>Item</option><option value="any"${r.kind === "any" ? " selected" : ""}>Any of category</option></select>
+    <input data-i="${i}" data-f="name" list="${r.kind === "any" ? "cats" : "itemNames"}" placeholder="${r.kind === "any" ? "Category, e.g. Pizza" : "Item name"}" value="${esc(r.name)}" aria-label="Item or category" style="flex:2;min-width:120px">
+    <input data-i="${i}" data-f="size" placeholder="Size" value="${esc(r.size)}" aria-label="Size" style="width:90px">
+    <input data-i="${i}" data-f="qty" type="number" min="1" max="10" value="${esc(r.qty)}" aria-label="How many" style="width:60px">
+    <button data-prm="${i}" aria-label="Remove part">×</button></div>`).join("") || `<div style="color:var(--muted);font-size:13px">Not a deal (no parts).</div>`;
+  $("itemNames").innerHTML = items.filter(x => x.active && !x.parts && String(x.category).trim().toLowerCase() !== "extras").map(x => `<option value="${esc(x.name)}">`).join("");
+}
+$("addPart").onclick = () => { dparts.push({ kind:"any", name:"Pizza", size:"Medium", qty:1 }); drawParts(); };
+$("dparts").oninput = e => { const i = e.target.dataset.i; if(i === undefined) return; dparts[+i][e.target.dataset.f] = e.target.value; if(e.target.dataset.f === "kind") drawParts(); };
+$("dparts").onchange = $("dparts").oninput;
+$("dparts").onclick = e => { const b = e.target.closest("[data-prm]"); if(!b) return; dparts.splice(+b.dataset.prm, 1); drawParts(); };
+function openDlg(it){
+  editing = it || null;
+  $("dTitle").textContent = it ? "Edit item" : "Add item";
+  $("fName").value = it ? it.name : ""; $("fUr").value = it ? it.name_ur || "" : ""; $("fCat").value = it ? it.category : ($("fCat").value || "Pizza");
+  rows = it ? it.prices.map(p => ({ size:p.size, price:p.price })) : [{ size:"Regular", price:"" }];
+  dparts = it && it.parts ? it.parts.map(p => ({ kind: p.item_name ? "item" : "any", name: p.item_name || p.category, size: p.size, qty: p.qty })) : [];
+  $("dealBox").open = dparts.length > 0;
+  drawRows(); drawParts(); $("dlg").showModal(); $("fName").focus();
+}
+$("add").onclick = () => openDlg(null);
+$("cancel").onclick = () => $("dlg").close();
+$("addSize").onclick = () => { rows.push({ size:"", price:"" }); drawRows(); };
+$("preset").onclick = () => {
+  const have = new Set(rows.map(r => r.size.toLowerCase()));
+  rows = rows.filter(r => r.size.trim() && !(r.size === "Regular" && r.price === ""));
+  ["Small","Medium","Large"].forEach(s => { if(!have.has(s.toLowerCase())) rows.push({ size:s, price:"" }); });
+  drawRows();
+};
+$("prices").oninput = e => { const i = e.target.dataset.i; if(i !== undefined) rows[+i][e.target.dataset.f] = e.target.value; };
+$("prices").onclick = e => {
+  const b = e.target.closest("[data-rm]"); if(!b) return;
+  rows.splice(+b.dataset.rm, 1); if(!rows.length) rows.push({ size:"Regular", price:"" }); drawRows();
+};
+
+$("save").onclick = async () => {
+  const name = $("fName").value.trim(), category = $("fCat").value.trim() || "Pizza";
+  if(!name) return toast("Enter the item name", true);
+  const prices = rows.map(r => ({ size: r.size.trim() || "Regular", price: String(r.price).trim() === "" ? NaN : Number(r.price) }));
+  if(prices.some(p => !isFinite(p.price) || p.price < 0)) return toast("Every size needs a price of 0 or more", true);
+  const sizes = prices.map(p => p.size.toLowerCase());
+  if(new Set(sizes).size !== sizes.length) return toast("Two rows have the same size", true);
+  const dup = items.find(i => i.name.toLowerCase() === name.toLowerCase() && (!editing || i.id !== editing.id));
+  if(dup && !confirm(`"${dup.name}" already exists. Save another item with the same name?`)) return;
+  $("save").disabled = true;
+  try{
+    let id = editing && editing.id;
+    if(editing) await api("/api/menu/" + editing.id, "PUT", { name, category, prices, name_ur: $("fUr").value.trim() });
+    else id = (await api("/api/menu", "POST", { name, category, prices, name_ur: $("fUr").value.trim() })).id;
+    const want = dparts.filter(r => String(r.name).trim());
+    if(want.length || (editing && editing.parts)){   // Step 241: deal contents
+      try{ await api("/api/menu/" + id + "/parts", "PUT", { parts: want.map(r => ({ [r.kind === "any" ? "category" : "item_name"]: String(r.name).trim(), size: String(r.size || "").trim() || "Regular", qty: Number(r.qty) || 1 })) }); }
+      catch(e){ editing = items.find(x => x.id === id) || { id, name, category, prices }; await load(); toast("Item saved, but deal contents not: " + e.message, true); $("save").disabled = false; return; }
+    }
+    $("dlg").close(); toast(editing ? "Item updated" : "Item added"); await load();
+  }catch(err){ toast(err.message, true); }
+  $("save").disabled = false;
+};
+
+POS.ready.then(() => {
+  if(!POS.is()){ location.replace("/cashier.html"); return; }      // managers only
+  load().catch(() => toast("Cannot reach server", true));
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#2b2420">
+<title>Customers</title>
+<style>
+  :root{--bg:#f4efe8;--panel:#fffaf3;--ink:#2b2420;--muted:#7d7066;--line:#e0d6ca;--accent:#c93c26}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif}
+  button{font:inherit;cursor:pointer}
+  button:focus-visible,input:focus-visible{outline:3px solid #1b6fd1;outline-offset:1px}
+  header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--ink);color:#fff;position:sticky;top:0;z-index:5}
+  header h1{margin:0;font-size:19px}header a{color:#fff;font-size:14px}
+  .wrap{max-width:760px;margin:0 auto;padding:12px}
+  #q{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;font:inherit}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0}
+  .top{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+  .who{font-size:17px;font-weight:700}.meta{color:var(--muted);font-size:14px;margin-top:3px}
+  .cnote{background:#fff7d6;border:1px solid #e6cf7a;border-radius:6px;padding:4px 8px;margin-top:6px;font-size:14px}
+  .ghost{padding:6px 12px;border:1px solid var(--line);background:#fff;border-radius:8px;font-weight:600;margin-top:6px}
+  .hist{margin-top:6px;font-size:13px;border-top:1px dashed var(--line);padding-top:4px}
+  .hist div{padding:3px 0}.hist small{color:var(--muted)}
+  .empty{color:var(--muted);text-align:center;padding:30px}
+  .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:10px;display:none;z-index:20}
+  .toast.err{background:#a3271a}
+</style>
+</head>
+<body>
+<header><h1>Customers</h1><a href="/cashier.html" style="margin-left:auto">Back to cashier</a></header>
+<div class="wrap">
+  <input id="q" type="search" dir="auto" placeholder="Search name, phone or note" aria-label="Search customers" autocomplete="off">
+  <div style="display:flex;gap:8px;margin-top:8px">
+    <select id="sort" aria-label="Sort customers" style="flex:1;padding:9px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff">
+      <option value="recent">Newest order first</option><option value="orders">Most orders</option><option value="spent">Biggest spender</option></select>
+    <select id="lapsed" aria-label="Filter customers" style="flex:1;padding:9px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff">
+      <option value="">All customers</option><option value="30">Not seen 30+ days</option><option value="60">Not seen 60+ days</option><option value="90">Not seen 90+ days</option><option value="owes">Owes money</option></select>
+  </div>
+  <div style="display:flex;align-items:center;gap:8px;margin:8px 0 0">
+    <div id="sum" style="color:var(--muted);font-size:14px;flex:1"></div>
+    <a id="csv" class="ghost" download style="margin:0;color:inherit;text-decoration:none;font-size:14px">Download list (Excel)</a>
+  </div>
+  <div id="list"></div>
+  <details id="loyBox" hidden style="margin:14px 0;background:#fffaf3;border:1px solid #e0d6ca;border-radius:12px;padding:10px 12px"><summary><b>Loyalty card</b> (manager)</summary>
+    <div style="color:#7d7066;font-size:14px;margin:6px 0">Stamps on the customer's phone number: one per piece from these categories, only from fully paid orders (pizzas in a deal count, a half &amp; half is one). The cashier uses the reward on an unpaid order: Today's orders &gt; Loyalty.</div>
+    <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="lOn" style="width:auto"> Loyalty is on</label>
+    <label>Stamps for one reward<input id="lTarget" type="number" min="2" max="50"></label>
+    <label>Reward (Rs off the order)<input id="lValue" type="number" min="1"></label>
+    <label>Categories that give stamps (comma between)<input id="lCats" maxlength="200" placeholder="Pizza"></label>
+    <button class="primary" id="lSave" style="margin-top:6px">Save</button>
+  </details>
+</div>
+<div class="toast" id="toast"></div>
+<script src="/auth.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money = n => "Rs " + Math.round(n).toLocaleString("en-US");
+function toast(msg, err){ const t = $("toast"); t.textContent = msg; t.className = "toast" + (err ? " err" : ""); t.style.display = "block"; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = "none", 2800); }
+async function api(url, opts){
+  const r = await fetch(url, opts && { ...opts, headers:{"Content-Type":"application/json"}, body: JSON.stringify(opts.body) });
+  const data = await r.json().catch(() => ({}));
+  if(!r.ok) throw new Error(data.error || "Request failed");
+  return data;
+}
+// Step 47: number for a WhatsApp link (wa.me wants the country code, no + or spaces). Pakistan (92) is assumed when the number has no country code.
+function waNumber(phone){
+  const raw = String(phone || "").trim(), d = raw.replace(/\D/g, "");
+  if(d.length < 7) return "";
+  if(raw.startsWith("+")) return d;
+  if(d.startsWith("00")) return d.slice(2);
+  if(d.startsWith("0")) return "92" + d.slice(1);
+  if(d.length === 10) return "92" + d;
+  return d;
+}
+let rows = [], timer = null, seq = 0;
+function render(total){
+  $("csv").style.display = rows.length ? "" : "none";
+  $("csv").href = POS.link("/api/customers/export?q=" + encodeURIComponent($("q").value.trim()) + "&sort=" + $("sort").value + ($("lapsed").value ? "&lapsed=" + $("lapsed").value : ""));
+  $("sum").textContent = rows.length ? (total > rows.length ? `Showing ${rows.length} of ${total}. Type to narrow down.` : `${total} customer${total === 1 ? "" : "s"}`) : "";
+  $("list").innerHTML = rows.length ? rows.map((c, i) => `<div class="card">
+      <div class="top"><span class="who">${esc(c.name || "(no name)")}</span><a href="tel:${esc(c.phone)}">${esc(c.phone)}</a></div>
+      <div class="meta">${c.orders ? `${c.orders} order${c.orders === 1 ? "" : "s"} · ${money(c.spent)} · last ${esc(c.last)}` : "No orders yet"}</div>
+      ${c.owes > 0 ? `<div style="color:#b3261e;font-weight:600">Owes ${money(c.owes)}</div>` : ""}
+      ${c.note ? `<div class="cnote">📝 ${esc(c.note)}</div>` : ""}
+      <button class="ghost" data-i="${i}">${c.note ? "Edit note" : "Add note"}</button>
+      ${waNumber(c.phone) ? `<a class="ghost" href="https://wa.me/${waNumber(c.phone)}" target="_blank" rel="noopener" style="display:inline-block;margin-left:6px;color:inherit;text-decoration:none">WhatsApp</a>` : ""}
+      <a class="ghost" href="/cashier.html?newfor=${encodeURIComponent(c.phone)}&name=${encodeURIComponent(c.name || "")}" style="display:inline-block;margin-left:6px;color:inherit;text-decoration:none">New order</a>
+      ${c.orders ? `<button class="ghost" data-h="${i}" style="margin-left:6px">${c.open ? "Hide orders" : "Recent orders"}</button>` : ""}
+      ${c.open ? `<div class="hist">${c.hist ? (c.hist.length ? c.hist.map(o => `<div><b>#${o.order_no}</b> <small>${esc(o.date)} · ${esc(o.type)} · ${money(o.total)}</small><br>${esc(o.items) || "<small>(no items)</small>"}</div>`).join("") : "<small>No orders found.</small>") : "<small>Loading…</small>"}</div>` : ""}</div>`).join("")
+    : `<div class="empty">${$("q").value.trim() || $("lapsed").value ? "No customer found." : "No customers yet. They appear after a takeaway or delivery order with a phone number."}</div>`;
+}
+async function load(){
+  const my = ++seq;
+  try{
+    const d = await api("/api/customers?q=" + encodeURIComponent($("q").value.trim()) + "&sort=" + $("sort").value + ($("lapsed").value ? "&lapsed=" + $("lapsed").value : ""));
+    if(my !== seq) return;                       // an older answer arriving late must not replace a newer one
+    rows = d.customers; render(d.total);
+  }catch(e){ toast(e.message, true); }
+}
+$("sort").onchange = $("lapsed").onchange = load;
+$("q").oninput = () => { clearTimeout(timer); timer = setTimeout(load, 300); };
+$("list").onclick = async e => {
+  const h = e.target.closest("button[data-h]");
+  if(h){                                              // open / close the last orders of this customer
+    const c = rows[+h.dataset.h]; c.open = !c.open; render(rows.length);
+    if(c.open && !c.hist){
+      try{ const d = await api("/api/customers/orders?phone=" + encodeURIComponent(c.phone)); c.hist = d.orders; }
+      catch(err){ c.open = false; toast(err.message, true); }
+      render(rows.length);
+    }
+    return;
+  }
+  const b = e.target.closest("button[data-i]"); if(!b) return;
+  const c = rows[+b.dataset.i];
+  const v = prompt("Customer note (max 200 letters). Leave empty to remove it:", c.note || "");
+  if(v === null) return;
+  try{
+    const r = await api("/api/customers/note", { method:"PUT", body:{ phone:c.phone, note:v } });
+    c.note = r.note; render(rows.length); toast(r.note ? "Customer note saved" : "Customer note removed");
+  }catch(err){ toast(err.message, true); }
+};
+// Step 250: loyalty settings (manager)
+async function loadLoyalty(){
+  if(!POS.is()) return;
+  try{ const l = await api("/api/loyalty"); $("loyBox").hidden = false; $("lOn").checked = l.on; $("lTarget").value = l.target; $("lValue").value = l.value; $("lCats").value = l.categories.join(", "); }catch(e){}
+}
+$("lSave").onclick = async () => {
+  try{ const l = await api("/api/loyalty", { method: "PUT", body: { on: $("lOn").checked, target: Number($("lTarget").value), value: Number($("lValue").value), categories: $("lCats").value } }); toast(l.on ? `Loyalty on: ${l.target} = ${money(l.value)} off` : "Loyalty off"); }
+  catch(e){ toast(e.message, true); }
+};
+POS.ready.then(() => loadLoyalty());
+POS.ready.then(d => { if(!POS.is("cashier")){ document.querySelector(".wrap").innerHTML = '<p style="padding:24px">Only the cashier or manager can open this screen. <a href="/cashier.html">Back</a></p>'; return; } load(); });
+</script>
+</body>
+</html>

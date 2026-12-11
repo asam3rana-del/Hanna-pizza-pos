@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#2b2420">
+<title>Attendance</title>
+<style>
+  :root{--bg:#f4efe8;--panel:#fffaf3;--ink:#2b2420;--muted:#7d7066;--line:#e0d6ca;--accent:#c93c26;--ok:#2e8b4f}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif}
+  button,input,select{font:inherit}
+  button{cursor:pointer}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #1b6fd1;outline-offset:1px}
+  header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--ink);color:#fff;position:sticky;top:0;z-index:5;flex-wrap:wrap}
+  header h1{margin:0;font-size:19px}header a{color:#fff;font-size:14px}
+  .wrap{max-width:760px;margin:0 auto;padding:12px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0}
+  h2{margin:0 0 8px;font-size:18px}
+  .muted{color:var(--muted);font-size:14px}
+  .people{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+  .p{padding:12px;border-radius:12px;border:2px solid var(--line);background:#fff;text-align:left}
+  .p b{display:block;font-size:17px}.p.in{border-color:var(--ok);background:#eefaf2}
+  .p small{color:var(--muted)}
+  .line{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line);align-items:center;flex-wrap:wrap}
+  .btn{padding:8px 14px;border:1px solid var(--line);background:#fff;border-radius:8px;font-weight:600}
+  .btn.main{background:var(--accent);border-color:var(--accent);color:#fff}
+  .bad{color:var(--accent);font-weight:600}.ok{color:var(--ok);font-weight:600}
+  input,select{padding:8px;border:1px solid var(--line);border-radius:8px;background:#fff}
+  .pad{display:grid;grid-template-columns:repeat(3,64px);gap:8px;justify-content:center;margin:10px 0}
+  .pad button{height:56px;font-size:22px;border-radius:10px;border:1px solid var(--line);background:#fff}
+  .dots{text-align:center;font-size:30px;letter-spacing:8px;min-height:40px}
+  dialog{border:0;border-radius:14px;padding:16px;max-width:360px;width:92vw}
+  .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;display:none;z-index:20;max-width:90%}
+  .toast.err{background:var(--accent)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px}
+  .cal .h{font-size:12px;text-align:center;color:var(--muted)}
+  .cal button{padding:6px 0;border-radius:8px;border:1px solid var(--line);background:#fff;font-size:13px;line-height:1.1}
+  .cal button b{display:block;font-size:15px}
+  .st-P{background:#dff3e6!important}.st-X{background:#c7e7ff!important}.st-O{background:#eee!important;color:#777}.st-H{background:#fff0c2!important}
+  .st-L{background:#e7dcff!important}.st-U{background:#ffd9d2!important}.st-A{background:#ffb3a6!important}.st-F,.st--{color:#bbb}
+  .legend span{display:inline-block;padding:1px 6px;border-radius:6px;margin:2px;font-size:12px}
+  dialog.wide{max-width:520px}
+</style>
+</head>
+<body>
+<header><h1>Attendance</h1><a href="/" style="margin-left:auto">Home</a></header>
+<div class="wrap">
+  <div class="card"><h2>Clock in / out</h2><div class="muted" style="margin-bottom:8px">Tap your name and type YOUR PIN. Green = at work now.</div><div class="people" id="people">Loading…</div></div>
+  <div id="mgr" hidden>
+    <div class="card"><div class="line" style="border:0"><h2 style="margin:0">Month</h2><input type="month" id="month"></div></div>
+    <div class="card"><h2>Salary</h2><div id="pay"></div><div class="muted" style="margin-top:6px">Due = salary − advances − already paid. "Per day" = rate × days present. Advance and salary from the drawer are a Cash out "Salary"; from outside they are an expense. Each rupee is counted once.</div></div>
+    <div class="card"><h2>Shop holidays</h2><div class="muted">Days the shop is closed for everyone (Eid...). Nobody is absent on them; who works gets an extra day.</div>
+      <div class="grid2" style="margin-top:6px"><input type="date" id="hDate"><input id="hName" maxlength="40" placeholder="Eid ul Fitr"></div><button class="btn" id="hAdd" style="margin-top:6px">Add holiday</button><div id="hols" style="margin-top:6px"></div></div>
+    <div class="card"><h2>Shifts this month</h2>
+      <details><summary><b>Add a shift</b> (someone forgot to clock in)</summary>
+        <div class="grid2" style="margin-top:6px"><select id="aWho"></select><input type="date" id="aDate"></div>
+        <div class="grid2" style="margin-top:6px"><input type="time" id="aIn" aria-label="Time in"><input type="time" id="aOut" aria-label="Time out"></div>
+        <input id="aNote" maxlength="80" placeholder="Note (optional)" style="width:100%;margin-top:6px"><button class="btn main" id="aSave" style="margin-top:6px">Save shift</button>
+      </details>
+      <div id="shifts" style="margin-top:8px"></div></div>
+  </div>
+</div>
+<dialog id="salDlg" class="wide"><h3 id="salWho" style="margin-top:0"></h3>
+  <div class="grid2"><select id="sType"><option value="month">Per month</option><option value="day">Per day worked</option></select><input id="sAmt" type="number" min="0" inputmode="decimal" placeholder="Rs"></div>
+  <div style="margin-top:8px"><b>Weekly day off</b></div><div id="sOff" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px"></div>
+  <div class="grid2" style="margin-top:8px;align-items:center"><label for="sLeaves">Paid leaves a month</label><input id="sLeaves" type="number" min="0" max="10"></div>
+  <label style="display:block;margin-top:8px"><input type="checkbox" id="sCut"> Cut pay for absent days and unpaid leave (1 day = salary / days in the month)</label>
+  <label style="display:block;margin-top:6px"><input type="checkbox" id="sExtra"> Pay an extra day when working on a day off or holiday</label>
+  <div style="display:flex;gap:8px;margin-top:12px"><button class="btn" style="flex:1" onclick="salDlg.close()">Cancel</button><button class="btn main" style="flex:1" id="sSave">Save</button></div></dialog>
+<dialog id="calDlg" class="wide"><h3 id="calWho" style="margin:0"></h3><div class="muted" id="calSum"></div>
+  <div class="legend muted" style="margin-top:6px"><span class="st-P">P present</span><span class="st-X">X extra</span><span class="st-O">O day off</span><span class="st-H">H holiday</span><span class="st-L">L paid leave</span><span class="st-U">U unpaid</span><span class="st-A">A absent</span></div>
+  <div class="cal" id="cal"></div><div class="muted" style="margin-top:6px">Tap a day (not a worked day) to mark leave: paid → unpaid → none.</div>
+  <div style="display:flex;gap:8px;margin-top:10px"><button class="btn" style="flex:1" id="calSlip">Salary slip</button><button class="btn main" style="flex:1" onclick="calDlg.close()">Close</button></div></dialog>
+<dialog id="pinDlg"><h3 id="pinWho" style="margin:0;text-align:center"></h3><div class="dots" id="dots"></div>
+  <div class="pad" id="pad"></div>
+  <div style="display:flex;gap:8px"><button class="btn" style="flex:1" onclick="pinDlg.close()">Cancel</button><button class="btn main" style="flex:1" id="pinOk">OK</button></div></dialog>
+<div class="toast" id="toast" role="status"></div>
+<script src="/auth.js"></script>
+<script>
+// Step 247: attendance. Top: anyone clocks in / out with their own PIN. Below (manager): salary, advances, paying the month, fixing shifts.
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money = n => "Rs " + Math.round(n).toLocaleString("en-US");
+const hm = iso => iso ? new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+const hours = m => Math.floor(m / 60) + "h " + (m % 60) + "m";
+function toast(m, err){ const t = $("toast"); t.textContent = m; t.className = "toast" + (err ? " err" : ""); t.style.display = "block"; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = "none", 3500); }
+async function api(url, method, body){ const r = await fetch(url, method ? { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) } : undefined); const d = await r.json().catch(() => ({})); if(!r.ok){ const e = new Error(d.error || "Request failed"); e.status = r.status; throw e; } return d; }
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+// ---- clock in / out ----
+let people = [], who = null, pin = "";
+async function loadPeople(){
+  try{
+    const d = await api("/api/attendance/today"); people = d.staff;
+    $("people").innerHTML = people.map(p => `<button class="p ${p.in_since ? "in" : ""}" data-id="${p.id}"><b>${esc(p.name)}</b><small>${p.in_since ? "In since " + hm(p.in_since) : "Out"}${p.todayMinutes ? " · today " + hours(p.todayMinutes) : ""}</small></button>`).join("") || '<div class="muted">No staff</div>';
+  }catch(e){ $("people").textContent = e.message; }
+}
+$("pad").innerHTML = [1,2,3,4,5,6,7,8,9,"⌫",0,"✓"].map(k => `<button data-k="${k}" aria-label="${k === "⌫" ? "Delete" : k === "✓" ? "OK" : k}">${k}</button>`).join("");
+const drawDots = () => $("dots").textContent = "•".repeat(pin.length);
+$("people").onclick = e => { const b = e.target.closest(".p"); if(!b) return; who = people.find(p => p.id == b.dataset.id); pin = ""; drawDots(); $("pinWho").textContent = (who.in_since ? "Clock OUT: " : "Clock IN: ") + who.name; pinDlg.showModal(); };
+$("pad").onclick = e => { const b = e.target.closest("button"); if(!b) return; const k = b.dataset.k; if(k === "⌫") pin = pin.slice(0, -1); else if(k === "✓") return punch(); else if(pin.length < 6) pin += k; drawDots(); };
+$("pinOk").onclick = () => punch();
+async function punch(){
+  if(pin.length < 4) return toast("Type your PIN", true);
+  try{
+    const r = await api("/api/attendance/punch", "POST", { staff_id: who.id, pin });
+    pinDlg.close(); toast(r.action === "in" ? `${r.name}: clocked IN at ${hm(r.at)}` : `${r.name}: clocked OUT, worked ${hours(r.minutes)}${r.long ? " (very long: tell the manager)" : ""}`);
+    loadPeople(); if(isMgr) loadMonth();
+  }catch(e){ pin = ""; drawDots(); toast(e.message, true); }
+}
+
+// ---- manager ----
+let isMgr = false, pr = null;
+async function loadMonth(){
+  const month = $("month").value;
+  try{
+    pr = await api("/api/payroll?month=" + month);
+    $("pay").innerHTML = pr.staff.map(s => `<div class="line"><span><b>${esc(s.name)}</b> <span class="muted">${esc(s.role)} · ${s.presentDays} day(s), ${s.hours} h${s.openShifts ? " · still in" : ""}</span><br>
+        <span class="muted">${s.rate ? money(s.rate) + " per " + s.type : "no salary set"}${s.offDays.length ? " · off " + s.offDays.join("/") : ""} · salary ${money(s.base)}${s.cut ? ` <span class="bad">(cut −${money(s.cut)}: ${s.count.absent} absent, ${s.count.unpaidLeave} unpaid)</span>` : ""}${s.extra ? ` <span class="ok">(+${money(s.extra)}: ${s.count.extra} extra)</span>` : ""}${s.advances ? " · advances −" + money(s.advances) : ""}${s.paid ? " · paid −" + money(s.paid) : ""}</span>
+        <br><span class="muted">P ${s.count.present} · X ${s.count.extra} · L ${s.count.paidLeave}/${s.paidLeaves} · U ${s.count.unpaidLeave} · A ${s.count.absent} · O ${s.count.off} · H ${s.count.holiday}</span>
+        ${s.advanceRows.map(a => `<br><small>Advance ${esc(a.date)} ${money(a.amount)}${a.from_drawer ? " (drawer)" : ""}${a.note ? " · " + esc(a.note) : ""} <button class="btn" data-undoadv="${a.id}" style="padding:1px 6px;font-size:12px">Undo</button></small>`).join("")}
+        ${s.paidRows.map(p => `<br><small class="ok">Paid ${esc(p.date)} ${money(p.amount)}${p.from_drawer ? " (drawer)" : " (" + esc(p.method) + ")"}${p.note ? " · " + esc(p.note) : ""}</small> <button class="btn" data-undopay="${p.id}" style="padding:1px 6px;font-size:12px">Undo</button>`).join("")}</span>
+      <span style="text-align:right"><b class="${s.due ? "bad" : "ok"}">Due ${money(s.due)}</b><br>
+        <button class="btn" data-cal="${s.id}">Calendar</button> <button class="btn" data-sal="${s.id}">Salary</button> <button class="btn" data-adv="${s.id}">Advance</button> ${s.due ? `<button class="btn main" data-pay="${s.id}">Pay</button>` : ""}</span></div>`).join("") || '<div class="muted">No staff</div>';
+    const att = await api("/api/attendance?month=" + month);
+    $("shifts").innerHTML = att.rows.map(r => `<div class="line"><span><b>${esc(r.staff_name)}</b> ${esc(r.date)} · ${hm(r.in_at)} – ${r.out_at ? hm(r.out_at) : '<span class="bad">still in</span>'} · ${hours(r.minutes)}${r.long ? ' <span class="bad">forgot to clock out?</span>' : ""}${r.note ? ` <span class="muted">(${esc(r.note)})</span>` : ""}${r.edited_by ? ` <span class="muted">edited by ${esc(r.edited_by)}</span>` : ""}</span>
+      <span><button class="btn" data-edit="${r.id}">Fix</button> <button class="btn" data-del="${r.id}">✕</button></span></div>`).join("") || '<div class="muted">No shifts this month</div>';
+    shiftRows = att.rows;
+  }catch(e){ toast(e.message, true); }
+}
+let shiftRows = [];
+// Step 248: salary + leave settings, the month calendar, holidays, salary slip
+const DN = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+let salFor = null;
+function openSalary(s){
+  salFor = s; $("salWho").textContent = s.name + ": salary and leave";
+  $("sType").value = s.type; $("sAmt").value = s.rate || ""; $("sLeaves").value = s.paidLeaves; $("sCut").checked = s.deduct; $("sExtra").checked = s.extraPay;
+  $("sOff").innerHTML = DN.map((d, i) => `<label class="btn" style="padding:6px 10px"><input type="checkbox" value="${i}"${s.offDays.includes(d) ? " checked" : ""}> ${d}</label>`).join("");
+  salDlg.showModal();
+}
+$("sSave").onclick = async () => {
+  try{
+    await api(`/api/staff/${salFor.id}/salary`, "PUT", { type: $("sType").value, amount: Number($("sAmt").value), off_days: [...$("sOff").querySelectorAll("input:checked")].map(x => Number(x.value)), paid_leaves: Number($("sLeaves").value) || 0, deduct: $("sCut").checked, extra_pay: $("sExtra").checked });
+    salDlg.close(); toast("Saved"); loadMonth();
+  }catch(e){ toast(e.message, true); }
+};
+let calId = null;
+function drawCal(){
+  const s = pr.staff.find(x => x.id === calId); if(!s) return;
+  $("calWho").textContent = s.name + " · " + pr.month;
+  $("calSum").textContent = `Present ${s.count.present}, extra ${s.count.extra}, paid leave ${s.count.paidLeave} of ${s.paidLeaves}, unpaid ${s.count.unpaidLeave}, absent ${s.count.absent}. Salary ${money(s.base)}.`;
+  const first = new Date(pr.month + "-01T00:00:00").getDay();
+  $("cal").innerHTML = DN.map(d => `<div class="h">${d}</div>`).join("") + "<div></div>".repeat(first)
+    + s.calendar.map(d => `<button class="st-${d.st}" data-day="${d.date}" title="${esc(d.holiday || (d.leave && d.leave.note) || "")}"${["P","X","-"].includes(d.st) ? " disabled" : ""}><b>${Number(d.date.slice(8))}</b>${d.st === "F" ? (d.leave ? (d.leave.kind === "paid" ? "L" : "U") : "") : d.st === "-" ? "" : d.st}</button>`).join("");
+}
+async function openCal(id){ calId = id; drawCal(); calDlg.showModal(); }
+$("cal").onclick = async e => {
+  const b = e.target.closest("button[data-day]"); if(!b) return;
+  const s = pr.staff.find(x => x.id === calId), d = s.calendar.find(x => x.date === b.dataset.day);
+  const now = d.leave ? d.leave.kind : "";
+  const next = now === "" ? "paid" : now === "paid" ? "unpaid" : "";
+  if(d.st === "O" || d.st === "H"){ if(!confirm("This is a day off / holiday. Mark leave anyway?")) return; }
+  try{ await api("/api/leaves", "PUT", { staff_id: calId, date: d.date, kind: next }); await loadMonth(); drawCal(); toast(next ? (next === "paid" ? "Paid leave" : "Unpaid leave") + " on " + d.date : "Leave removed"); }
+  catch(err){ toast(err.message, true); }
+};
+$("calSlip").onclick = () => {
+  const s = pr.staff.find(x => x.id === calId); if(!s) return;
+  const row = (a, b) => `<tr><td>${a}</td><td style="text-align:right">${b}</td></tr>`;
+  const html = `<html><head><title>Salary slip ${esc(s.name)} ${esc(pr.month)}</title><style>body{font-family:Arial,sans-serif;max-width:420px;margin:16px auto;font-size:14px}table{width:100%;border-collapse:collapse}td{padding:4px 0;border-bottom:1px dashed #ccc}h2,h3{margin:6px 0}</style></head><body>
+    <h2>Salary slip</h2><div><b>${esc(s.name)}</b> (${esc(s.role)}) · ${esc(pr.month)}</div><h3>Days</h3><table>
+    ${row("Present", s.count.present)}${row("Extra days (day off / holiday worked)", s.count.extra)}${row("Paid leave", s.count.paidLeave + " of " + s.paidLeaves)}${row("Unpaid leave", s.count.unpaidLeave)}${row("Absent", s.count.absent)}${row("Weekly days off", s.count.off)}${row("Holidays", s.count.holiday)}${row("Hours", s.hours)}</table>
+    <h3>Pay</h3><table>${s.type === "day" ? row("Rate per day", money(s.rate)) + row("Days worked", s.count.present + s.count.extra) : row("Monthly salary", money(s.rate)) + row("One day", money(s.perDay)) + (s.cut ? row("Cut (absent + unpaid)", "− " + money(s.cut)) : "") + (s.extra ? row("Extra days", "+ " + money(s.extra)) : "")}
+    ${row("<b>Salary for the month</b>", "<b>" + money(s.base) + "</b>")}${s.advanceRows.map(a => row("Advance " + esc(a.date), "− " + money(a.amount))).join("")}${s.paidRows.map(p => row("Paid " + esc(p.date), "− " + money(p.amount))).join("")}${row("<b>Still to pay</b>", "<b>" + money(s.due) + "</b>")}</table>
+    <p style="margin-top:30px">Signature (staff): ______________ &nbsp; Manager: ______________</p></body></html>`;
+  const f = document.createElement("iframe"); f.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0"; document.body.appendChild(f);
+  f.contentDocument.write(html); f.contentDocument.close(); f.contentWindow.focus(); f.contentWindow.print(); setTimeout(() => f.remove(), 2000);
+};
+async function loadHols(){ try{ const h = await api("/api/holidays"); $("hols").innerHTML = h.map(x => `<div class="line"><span>${esc(x.date)} · ${esc(x.name)}</span><button class="btn" data-hdel="${esc(x.date)}">✕</button></div>`).join("") || '<div class="muted">No holidays</div>'; }catch(e){} }
+$("hAdd").onclick = async () => { try{ await api("/api/holidays", "POST", { date: $("hDate").value, name: $("hName").value }); $("hName").value = ""; loadHols(); loadMonth(); }catch(e){ toast(e.message, true); } };
+$("hols").onclick = async e => { const b = e.target.closest("[data-hdel]"); if(!b || !confirm("Remove this holiday?")) return; try{ await api("/api/holidays/" + b.dataset.hdel, "DELETE"); loadHols(); loadMonth(); }catch(err){ toast(err.message, true); } };
+const methodAsk = () => { const fromDrawer = confirm("Pay from the CASH DRAWER?\nOK = from the drawer, Cancel = from outside (bank / Easypaisa / owner)"); if(fromDrawer) return { from_drawer: true }; const m = prompt("How was it paid? bank / easypaisa / owner / other", "bank"); return m === null ? null : { method: String(m).trim().toLowerCase() }; };
+document.addEventListener("click", async e => {
+  const b = e.target.closest("button"); if(!b || !isMgr) return;
+  const s = pr && pr.staff.find(x => x.id == (b.dataset.sal || b.dataset.adv || b.dataset.pay || b.dataset.cal));
+  try{
+    if(b.dataset.sal) return openSalary(s);
+    if(b.dataset.cal) return openCal(s.id);
+    if(b.dataset.adv){
+      const v = prompt(`Advance to ${s.name} (Rs)`); if(v === null) return;
+      const how = methodAsk(); if(!how) return; const note = prompt("Note (optional)", "") || "";
+      await api("/api/advances", "POST", { staff_id: s.id, amount: Number(v), note, ...how }); toast("Advance saved"); return loadMonth();
+    }
+    if(b.dataset.pay){
+      let v = prompt(`Pay ${s.name} for ${pr.month} (due ${money(s.due)})`, s.due); if(v === null) return;
+      if(String(v).trim() === "") v = s.due;   // empty box = the due amount
+      const how = methodAsk(); if(!how) return;
+      const note = Number(v) !== s.due ? prompt("Why a different amount? (bonus, absent days...)", "") : "";
+      if(note === null) return;
+      await api("/api/payroll/pay", "POST", { staff_id: s.id, month: pr.month, amount: Number(v), note, ...how }); toast("Salary paid"); return loadMonth();
+    }
+    if(b.dataset.undoadv){ if(!confirm("Undo this advance? Its cash out / expense is removed too.")) return; await api("/api/advances/" + b.dataset.undoadv, "DELETE"); return loadMonth(); }
+    if(b.dataset.undopay){ if(!confirm("Undo this salary payment? Its cash out / expense is removed too.")) return; await api("/api/payroll/pay/" + b.dataset.undopay, "DELETE"); return loadMonth(); }
+    if(b.dataset.del){ if(!confirm("Remove this shift?")) return; await api("/api/attendance/" + b.dataset.del, "DELETE"); return loadMonth(); }
+    if(b.dataset.edit){
+      const r = shiftRows.find(x => x.id == b.dataset.edit);
+      const tIn = prompt(`${r.staff_name} ${r.date}: time in (HH:MM)`, new Date(r.in_at).toTimeString().slice(0, 5)); if(tIn === null) return;
+      const tOut = prompt("Time out (HH:MM, empty = still in)", r.out_at ? new Date(r.out_at).toTimeString().slice(0, 5) : ""); if(tOut === null) return;
+      await api("/api/attendance/" + r.id, "PUT", { date: r.date, in: tIn.trim(), out: tOut.trim(), note: r.note || "" }); toast("Fixed"); loadPeople(); return loadMonth();
+    }
+  }catch(err){
+    if(err.status === 409 && b.dataset.pay && confirm(err.message)){ try{ /* paying again */ const v = prompt("Amount", ""); if(v){ await api("/api/payroll/pay", "POST", { staff_id: s.id, month: pr.month, amount: Number(v), note: prompt("Why?", "bonus") || "extra", again: true, ...(methodAsk() || {}) }); loadMonth(); } }catch(e2){ toast(e2.message, true); } return; }
+    toast(err.message, true);
+  }
+});
+$("aSave").onclick = async () => {
+  try{ await api("/api/attendance", "POST", { staff_id: Number($("aWho").value), date: $("aDate").value, in: $("aIn").value, out: $("aOut").value, note: $("aNote").value }); toast("Shift saved"); loadMonth(); loadPeople(); }
+  catch(e){ toast(e.message, true); }
+};
+POS.ready.then(() => {
+  const u = POS.user(); if(!u){ return; }
+  loadPeople(); setInterval(() => { if(!document.hidden) loadPeople(); }, 30000);
+  if(POS.is()){
+    isMgr = true; $("mgr").hidden = false;
+    $("month").value = ymd(new Date()).slice(0, 7); $("aDate").value = ymd(new Date());
+    $("month").onchange = loadMonth; loadMonth(); loadHols(); $("hDate").value = ymd(new Date());
+    api("/api/staff").then(st => { $("aWho").innerHTML = st.filter(x => x.active).map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join(""); }).catch(() => {});
+  }
+});
+</script>
+</body>
+</html>

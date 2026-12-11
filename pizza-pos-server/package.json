@@ -1,0 +1,19 @@
+{
+  "name": "pizza-pos-server",
+  "version": "1.0.0",
+  "description": "Offline LAN POS server for a pizza shop (orders, kitchen, cashier)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "ws": "^8.18.0"
+  },
+  "optionalDependencies": {
+    "better-sqlite3": "^11.0.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#2b2420">
+<title>Reports</title>
+<style>
+  :root{--bg:#f4efe8;--panel:#fffaf3;--ink:#2b2420;--muted:#7d7066;--line:#e0d6ca;--accent:#c93c26;--ok:#2f8f4e;--bar:#e9a08f}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif}
+  button{font:inherit;cursor:pointer}
+  button:focus-visible,input:focus-visible{outline:3px solid #1b6fd1;outline-offset:1px}
+  header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--ink);color:#fff;position:sticky;top:0;z-index:5}
+  header h1{margin:0;font-size:19px;flex:1}
+  header a{color:#fff;font-size:14px}
+  .wrap{max-width:900px;margin:0 auto;padding:12px}
+  .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}
+  .chip{border:1px solid var(--line);background:#fff;border-radius:20px;padding:9px 14px;font-weight:600;white-space:nowrap}
+  .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .custom{display:none;gap:8px;align-items:end;margin:8px 0;flex-wrap:wrap}
+  .custom.show{display:flex}
+  .custom label{font-size:13px;color:var(--muted);display:block}
+  .custom input{padding:9px;border:1px solid var(--line);border-radius:8px;font:inherit}
+  .go{padding:10px 16px;border:0;border-radius:8px;background:var(--accent);color:#fff;font-weight:800}
+  .period{margin:10px 2px;color:var(--muted);font-size:14px;display:flex;justify-content:space-between;align-items:center}
+  .exports{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 10px;font-size:13px;color:var(--muted)}
+  .exports a{padding:8px 12px;border:1px solid var(--line);background:#fff;border-radius:8px;font-weight:600;color:var(--ink);text-decoration:none}
+  .ghost{padding:8px 12px;border:1px solid var(--line);background:#fff;border-radius:8px;font-weight:600}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+  .card small{color:var(--muted);display:block;font-size:13px}
+  .card b{font-size:22px}
+  .card.big b{font-size:26px;color:var(--accent)}
+  .card.warn b{color:#a3271a}
+  h2{font-size:16px;margin:18px 2px 8px}
+  .box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 12px}
+  .tr{display:grid;grid-template-columns:1.4fr .6fr 1fr;gap:8px;padding:9px 0;border-top:1px solid var(--line);align-items:center;font-size:15px}
+  .tr:first-child{border-top:0}
+  .tr .r{text-align:right}
+  .tr.five{grid-template-columns:1.5fr .5fr .8fr .8fr .9fr;gap:4px;font-size:14px}.tr.five.head{font-size:11px}
+  .tr.four{grid-template-columns:1.4fr .9fr .8fr .9fr;gap:4px;font-size:14px}.tr.four.head{font-size:11px}
+  .tr.head{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+  .bar{height:6px;background:var(--bar);border-radius:3px;margin-top:4px}
+  .hours{display:flex;align-items:flex-end;gap:3px;height:110px;padding:8px 0 0}
+  .hours div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:10px;color:var(--muted)}
+  .hours i{width:100%;background:var(--bar);border-radius:3px 3px 0 0;min-height:1px;display:block}
+  .hours .peak i{background:var(--accent)}
+  .empty{color:var(--muted);text-align:center;padding:26px}
+  .sugg{margin:0 0 12px}.sugg h2{margin:6px 0}
+  .sg{display:flex;gap:10px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-left:5px solid var(--muted);border-radius:10px;padding:10px 12px;margin:0 0 8px;font-size:15px}
+  .sg.bad{border-left-color:#a3271a}.sg.warn{border-left-color:#d98a1c}.sg.info{border-left-color:#3b78c2}.sg.ok{border-left-color:#2e8b4f}
+  .sg a{display:inline-block;margin-top:4px;font-weight:700;color:var(--ink)}
+  .note2{color:var(--muted);font-size:13px;margin:0 0 10px}
+  .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#a3271a;color:#fff;padding:12px 18px;border-radius:10px;display:none;z-index:9}
+  @media print{
+    header,.chips,.custom,.noprint{display:none!important}
+    body{background:#fff}.wrap{max-width:none;padding:0}.card,.box{border-color:#bbb}
+  }
+</style>
+</head>
+<body>
+<header><h1>Reports</h1><a href="/cash.html">Cash drawer</a><a href="/cashier.html">Back to cashier</a></header>
+<div class="wrap">
+  <div class="chips" id="chips">
+    <button class="chip" data-r="today">Today</button>
+    <button class="chip" data-r="yesterday">Yesterday</button>
+    <button class="chip" data-r="week">This week</button>
+    <button class="chip" data-r="month">This month</button>
+    <button class="chip" data-r="last7">Last 7 days</button>
+    <button class="chip" data-r="last30">Last 30 days</button>
+    <button class="chip" data-r="custom">Choose dates</button>
+  </div>
+  <div class="custom" id="custom">
+    <div><label for="cFrom">From</label><input type="date" id="cFrom"></div>
+    <div><label for="cTo">To</label><input type="date" id="cTo"></div>
+    <button class="go" id="cGo">Show</button>
+  </div>
+  <div class="sugg" id="sugg"></div>
+  <div class="period"><span id="period"></span><button class="ghost noprint" onclick="window.print()">Print</button></div>
+  <div class="note2" id="fbNote"></div>
+  <div class="exports noprint" id="exports">Download for Excel:
+    <a data-k="daily" download>Daily totals</a><a data-k="orders" download>Orders</a><a data-k="items" download>Items sold</a><a data-k="payments" download>Payments</a><a data-k="reservations" download>Bookings</a><a data-k="exceptions" download>Discounts, cancels, refunds</a><a data-k="unpaid" download>Not paid yet</a><a data-k="cashmoves" download>Cash in/out</a><a data-k="expenses" download>Other expenses</a><a data-k="customers" download>Customers</a>
+  </div>
+  <div id="out"><div class="empty">Loading…</div></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="/auth.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const money = n => "Rs " + Math.round(n).toLocaleString("en-US");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad = n => String(n).padStart(2, "0");
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parse = s => { const [y,m,d] = s.split("-").map(Number); return new Date(y, m-1, d); };
+const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return ymd(d); };
+const nice = s => parse(s).toLocaleDateString("en-GB", { weekday:"short", day:"numeric", month:"short", year:"numeric" });
+let today = null;
+
+function toast(msg){ const t = $("toast"); t.textContent = msg; t.style.display = "block"; clearTimeout(toast.h); toast.h = setTimeout(()=>t.style.display="none", 3000); }
+async function get(url){
+  const r = await fetch(url); const d = await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(d.error || "Request failed"); return d;
+}
+
+function rangeFor(key){
+  const t = today;
+  if(key === "today") return [t, t];
+  if(key === "yesterday") return [addDays(t,-1), addDays(t,-1)];
+  if(key === "week"){ const dow = (parse(t).getDay() + 6) % 7; return [addDays(t, -dow), t]; }      // week starts Monday
+  if(key === "month") return [t.slice(0,8) + "01", t];
+  if(key === "last7") return [addDays(t,-6), t];
+  if(key === "last30") return [addDays(t,-29), t];
+}
+
+async function show(from, to, chip){
+  $("fbNote").textContent = "";
+  document.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c.dataset.r === chip));
+  $("custom").classList.toggle("show", chip === "custom");
+  try{ render(await get(`/api/reports/summary?from=${from}&to=${to}`)); }
+  catch(err){ toast(err.message); }
+}
+
+function rows(list, cols){            // cols: [label fn, count fn, money fn]; adds a share bar
+  if(!list.length) return `<div class="empty">No data</div>`;
+  const max = Math.max(...list.map(x => cols[2](x)), 1);
+  return `<div class="tr head"><span></span><span class="r">${cols[3]}</span><span class="r">Amount</span></div>` +
+    list.map(x => `<div class="tr"><span>${esc(cols[0](x))}<div class="bar" style="width:${Math.max(2, cols[2](x)/max*100)}%"></div></span><span class="r">${cols[1](x)}</span><span class="r">${money(cols[2](x))}</span></div>`).join("");
+}
+
+function vs(now, before, p){      // small "+12% vs ..." line under a card (Step 55); nothing when the earlier period had no orders
+  if(!p || !p.orders || !before) return "";
+  const pct = Math.round((now - before) / before * 100);
+  const col = pct > 0 ? "#2e8b4f" : pct < 0 ? "#a3271a" : "inherit";
+  return `<small style="color:${col}">${pct > 0 ? "+" : ""}${pct}% vs ${p.from === p.to ? nice(p.from) : nice(p.from).replace(/^\w+, /, "").replace(/,? \d{4}$/, "") + " to " + nice(p.to).replace(/^\w+, /, "")}</small>`;
+}
+
+/* Step 153: suggestions (stock, udhaar, margins, unpaid, drawer, sales trend). Shown whatever period is chosen, even with no orders. */
+async function loadSugg(){
+  try{
+    const d = await get("/api/reports/suggestions");
+    $("sugg").innerHTML = `<h2>Suggestions</h2>` + d.suggestions.map(x => `<div class="sg ${esc(x.level)}"><div>${esc(x.text)}${x.link ? `<br><a href="${esc(x.link)}">${esc(x.linkText || "Open")} &rarr;</a>` : ""}</div></div>`).join("");
+  }catch(e){ $("sugg").innerHTML = ""; }
+}
+
+function exportLinks(from, to){      // fresh links (with the login token) for the period on screen
+  document.querySelectorAll("#exports a").forEach(a => { a.href = POS.link(`/api/reports/export?kind=${a.dataset.k}&from=${from}&to=${to}`); });
+}
+
+// Step 142: "Stock used" (every ingredient the sales used, what it cost, what is left now) and "Per piece" (price, ingredient cost and profit of ONE piece,
+// by item and size). Plain numbers from the server; nothing is changed.
+const qtyText = n => (Math.round(Number(n) * 100) / 100).toLocaleString("en-US");
+function stockUsedHtml(su){
+  if(!su || !su.items || !su.items.length) return "";
+  return `<h2>Stock used</h2>
+  <div class="cards"><div class="card"><small>Ingredients used</small><b>${money(su.cost)}</b><small>at the cost when each order was taken</small></div></div>
+  <div class="box"><div class="tr four head"><span>Ingredient</span><span class="r">Used</span><span class="r">Cost</span><span class="r">Left now</span></div>` +
+    su.items.map(i => `<div class="tr four"><span>${esc(i.name)}</span><span class="r">${qtyText(i.used)} ${esc(i.unit)}</span><span class="r">${i.cost > 0 ? money(i.cost) : "-"}</span><span class="r" style="color:${i.low ? "#a3271a" : "inherit"};font-weight:${i.low ? 800 : 400}">${qtyText(i.left)} ${esc(i.unit)}${i.low ? " ⚠" : ""}</span></div>`).join("") + `</div>`;
+}
+function perPieceHtml(ip){
+  if(!ip || !ip.perPiece || !ip.perPiece.length) return "";
+  return `<h2>Per piece (estimate)</h2>
+  <div class="box"><div class="tr five head"><span>Item</span><span class="r">Sold</span><span class="r">Price</span><span class="r">Cost</span><span class="r">Profit</span></div>` +
+    ip.perPiece.map(p => `<div class="tr five"><span>${esc(p.name)}${p.size && p.size !== "Regular" ? " (" + esc(p.size) + ")" : ""}<br><small>${p.margin === null ? "" : p.margin + "% · total " + money(p.profit)}</small></span><span class="r">${p.qty}</span><span class="r">${money(p.price)}</span><span class="r">${money(p.costEach)}</span><span class="r" style="color:${p.profitEach < 0 ? "#a3271a" : "inherit"};font-weight:700">${money(p.profitEach)}</span></div>`).join("") +
+    `</div><small style="color:var(--muted)">Per piece = what one piece sold for on average, what its ingredients cost, and what is left. Discounts and delivery charges are not spread over pieces.</small>`;
+}
+function render(s){
+  exportLinks(s.from, s.to);
+  $("period").textContent = s.from === s.to ? nice(s.from) : nice(s.from) + "  to  " + nice(s.to);
+  const bk = s.reservations;
+  if(!s.orders && !s.cancelled.orders && !s.byMethod.length && !(bk && bk.total)){ $("out").innerHTML = `<div class="empty">No orders in this period.<br><small>Upar se Yesterday / This week / Last 30 days chunein.</small></div>`; return; }
+  const method = m => ({ cash:"Cash", card:"Card", easypaisa:"Easypaisa / JazzCash", bank:"Bank transfer" }[m] || m);
+  const typeName = t => ({ "dine-in":"Dine-in", takeaway:"Takeaway", delivery:"Delivery" }[t] || t);
+  const maxHour = Math.max(...s.byHour.map(h => h.orders), 1);
+  const hours = Array.from({length:24}, (_, h) => s.byHour.find(x => x.hour === h) || { hour:h, orders:0 });
+  const active = hours.map((h, i) => h.orders ? i : -1).filter(i => i >= 0);
+  const shown = active.length ? hours.slice(active[0], active[active.length - 1] + 1) : [];
+
+  $("out").innerHTML = `
+  <div class="cards">
+    <div class="card big"><small>Sales</small><b>${money(s.sales)}</b>${vs(s.sales, s.previous && s.previous.sales, s.previous)}</div>
+    <div class="card"><small>Orders</small><b>${s.orders}</b>${vs(s.orders, s.previous && s.previous.orders, s.previous)}</div>
+    <div class="card"><small>Average order</small><b>${money(s.avgOrder)}</b>${vs(s.avgOrder, s.previous && s.previous.avgOrder, s.previous)}</div>
+    <div class="card"><small>Discounts given</small><b>${money(s.discount)}</b></div>
+    ${s.delivery_fees > 0 ? `<div class="card"><small>Delivery charges (in sales)</small><b>${money(s.delivery_fees)}</b></div>` : ""}
+    ${s.refunds && s.refunds.amount > 0 ? `<div class="card warn"><small>Refunds (${s.refunds.count})</small><b>${money(s.refunds.amount)}</b><small>Net sales ${money(s.netSales)}</small></div>` : ""}
+    <div class="card"><small>Money received${s.refunds && s.refunds.amount > 0 ? " (after refunds)" : ""}</small><b>${money(s.received)}</b></div>
+    <div class="card ${s.unpaid > 0 ? "warn" : ""}"><small>Not paid yet</small><b>${money(s.unpaid)}</b></div>
+    <div class="card"><small>Cancelled</small><b>${s.cancelled.orders}</b><small>${money(s.cancelled.value)}</small></div>
+  </div>
+
+  <h2>How money was received</h2>
+  <div class="box">${rows(s.byMethod, [x => method(x.method), x => x.payments, x => x.amount, "Payments"])}</div>
+
+  ${s.byDay.length > 1 ? `<h2>Day by day</h2><div class="box">${rows(s.byDay, [x => nice(x.date), x => x.orders, x => x.sales, "Orders"])}</div>` : ""}
+
+  ${s.discountReasons && s.discountReasons.orders ? `<h2>Discounts by reason</h2>
+  <div class="box"><div class="tr head"><span></span><span class="r">Orders</span><span class="r">Amount</span></div>` +
+    s.discountReasons.list.map(r => `<div class="tr"><span>${r.reason ? esc(r.reason) : `<i style="color:var(--muted)">(no reason written)</i>`}</span><span class="r">${r.orders}</span><span class="r">${money(r.amount)}</span></div>`).join("") + `</div>` : ""}
+
+  ${s.cancelReasons && s.cancelReasons.orders ? `<h2>Cancelled orders by reason</h2>
+  <div class="box"><div class="tr head"><span></span><span class="r">Orders</span><span class="r">Value</span></div>` +
+    s.cancelReasons.list.map(r => `<div class="tr"><span>${r.reason ? esc(r.reason) : `<i style="color:var(--muted)">(no reason written)</i>`}</span><span class="r">${r.orders}</span><span class="r">${money(r.value)}</span></div>`).join("") + `</div>` : ""}
+
+  ${s.failedDeliveries && s.failedDeliveries.count ? `<h2>Deliveries that failed</h2>
+  <div class="box"><div class="tr head"><span>${s.failedDeliveries.count} failed · ${money(s.failedDeliveries.value)}</span><span class="r">Times</span><span class="r">Value</span></div>` +
+    s.failedDeliveries.byReason.map(r => `<div class="tr"><span>${esc(r.reason)}</span><span class="r">${r.count}</span><span class="r">${money(r.value)}</span></div>`).join("") +
+    `<div class="tr head"><span>By rider</span><span class="r">Times</span><span class="r"></span></div>` +
+    s.failedDeliveries.byRider.map(r => `<div class="tr"><span>${esc(r.rider)}</span><span class="r">${r.count}</span><span class="r"></span></div>`).join("") + `</div>` : ""}
+
+  ${s.refundReasons && s.refundReasons.count ? `<h2>Refunds by reason</h2>
+  <div class="box"><div class="tr head"><span>${s.refundReasons.count} refund${s.refundReasons.count > 1 ? "s" : ""} · ${money(s.refundReasons.amount)}</span><span class="r">Times</span><span class="r">Amount</span></div>` +
+    s.refundReasons.byReason.map(r => `<div class="tr"><span>${r.reason ? esc(r.reason) : `<i style="color:var(--muted)">(no reason written)</i>`}</span><span class="r">${r.count}</span><span class="r">${money(r.amount)}</span></div>`).join("") +
+    `<div class="tr head"><span>By staff</span><span class="r">Times</span><span class="r">Amount</span></div>` +
+    s.refundReasons.byStaff.map(r => `<div class="tr"><span>${esc(r.staff)}</span><span class="r">${r.count}</span><span class="r">${money(r.amount)}</span></div>`).join("") + `</div>` : ""}
+
+  ${s.unpaidOrders && s.unpaidOrders.count ? `<h2>Not paid yet (orders)</h2>
+  <div class="box"><div class="tr head"><span>${s.unpaidOrders.count} order${s.unpaidOrders.count > 1 ? "s" : ""} · ${money(s.unpaidOrders.amount)}</span><span class="r">Total</span><span class="r">Still owed</span></div>` +
+    s.unpaidOrders.list.map(o => `<div class="tr"><span>#${o.orderNo} · ${esc(o.date)} · ${esc(o.type)}${o.table ? " " + esc(o.table) : ""}${o.customer ? " · " + esc(o.customer) : ""}${o.phone ? " · " + esc(o.phone) : ""}</span><span class="r">${money(o.total)}</span><span class="r">${money(o.owed)}</span></div>`).join("") +
+    (s.unpaidOrders.more ? `<div class="tr"><span style="color:var(--muted)">...and ${s.unpaidOrders.more} more (oldest first)</span><span class="r"></span><span class="r"></span></div>` : "") + `</div>` : ""}
+
+  <h2>Order type</h2>
+  <div class="box">${rows(s.byType, [x => typeName(x.type), x => x.orders, x => x.sales, "Orders"])}</div>
+
+  <h2>Best sellers (by quantity)</h2>
+  <div class="box">${s.topItems.length ? `<div class="tr head"><span></span><span class="r">Sold</span><span class="r">Amount</span></div>` +
+    s.topItems.map(i => `<div class="tr"><span>${esc(i.name)}</span><span class="r">${i.qty}</span><span class="r">${money(i.sales)}</span></div>`).join("") : `<div class="empty">No data</div>`}</div>
+
+  ${s.slowItems && s.slowItems.days >= s.slowItems.minDays && (s.slowItems.notSoldCount || s.slowItems.slowest.length) ? `<h2>Slow sellers</h2>
+  <div class="box">${s.slowItems.slowest.length ? `<div class="tr head"><span>Sold least</span><span class="r">Sold</span><span class="r">Amount</span></div>` +
+    s.slowItems.slowest.map(i => `<div class="tr"><span>${esc(i.name)}</span><span class="r">${i.qty}</span><span class="r">${money(i.sales)}</span></div>`).join("") : ""}
+    ${s.slowItems.notSoldCount ? `<div class="tr head"><span>Not sold at all in this period (${s.slowItems.notSoldCount})</span><span></span><span></span></div>` +
+    s.slowItems.notSold.map(i => `<div class="tr"><span>${esc(i.name)} <small style="color:var(--muted)">${esc(i.category)}</small></span><span></span><span></span></div>`).join("") +
+    (s.slowItems.notSoldCount > s.slowItems.notSold.length ? `<div class="empty">and ${s.slowItems.notSoldCount - s.slowItems.notSold.length} more</div>` : "") : ""}
+  </div>` : ""}
+
+  ${s.weekdays && s.weekdays.rows.length ? `<h2>Days of the week (average per day)</h2>
+  <div class="box"><div class="tr head"><span></span><span class="r">Avg orders</span><span class="r">Avg sales</span></div>` +
+    s.weekdays.rows.map(r => `<div class="tr"><span>${["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][r.weekday]}${r.best ? ` <small style="color:#2e8b4f">best day</small>` : ""} <small style="color:var(--muted)">(${r.days} day${r.days === 1 ? "" : "s"})</small></span><span class="r">${r.avgOrders}</span><span class="r">${money(r.avgSales)}</span></div>`).join("") + `</div>` : ""}
+
+  <h2>Busy hours (orders per hour)</h2>
+  <div class="box"><div class="hours">${shown.map(h => `<div class="${h.orders === maxHour && h.orders ? "peak" : ""}" title="${h.orders} orders"><span>${h.orders || ""}</span><i style="height:${h.orders / maxHour * 80}%"></i><span>${h.hour}</span></div>`).join("") || '<div class="empty">No data</div>'}</div></div>
+
+  ${s.byRider && s.byRider.length ? `<h2>Delivery by rider</h2><div class="box"><div class="tr head"><span></span><span class="r">Deliveries</span><span class="r">Amount</span></div>` +
+    s.byRider.map(r => `<div class="tr"><span>${esc(r.rider)}${r.difference ? ` <small style="color:${r.difference < 0 ? "#a3271a" : "inherit"}">cash ${r.difference < 0 ? "short " : "extra "}${money(Math.abs(r.difference))}</small>` : ""}</span><span class="r">${r.deliveries}</span><span class="r">${money(r.sales)}</span></div>`).join("") + `</div>` : ""}
+
+  ${s.kitchen && s.kitchen.count ? `<h2>Kitchen speed</h2>
+  <div class="cards">
+    <div class="card"><small>Orders timed</small><b>${s.kitchen.count}</b></div>
+    <div class="card"><small>Order to Ready</small><b>${s.kitchen.avg} min</b></div>
+    <div class="card ${s.kitchen.slow ? "warn" : ""}"><small>Over ${s.kitchen.slowMinutes} min</small><b>${s.kitchen.slow}</b></div>
+  </div>
+  <div class="box"><div class="tr head"><span>Order type</span><span class="r">Orders</span><span class="r">Avg min</span></div>` +
+    s.kitchen.byType.map(r => `<div class="tr"><span>${typeName(r.type)}${r.slow ? ` <small style="color:#a3271a">${r.slow} over ${s.kitchen.slowMinutes} min</small>` : ""}</span><span class="r">${r.count}</span><span class="r">${r.avg}</span></div>`).join("") +
+    `</div>
+  <div class="box"><div class="tr head"><span>Slowest orders</span><span class="r">Minutes</span></div>` +
+    s.kitchen.slowest.map(r => `<div class="tr"><span>#${r.order_no} · ${typeName(r.type)}</span><span class="r">${r.mins}</span></div>`).join("") + `</div>` : ""}
+
+  ${s.speed && s.speed.count ? `<h2>Delivery speed</h2>
+  <div class="cards">
+    <div class="card"><small>Delivered (timed)</small><b>${s.speed.count}</b></div>
+    <div class="card"><small>Waited before rider left</small><b>${s.speed.avgWait} min</b></div>
+    <div class="card"><small>Rider on the road</small><b>${s.speed.avgRide} min</b></div>
+    <div class="card"><small>Order to door</small><b>${s.speed.avgTotal} min</b></div>
+    <div class="card ${s.speed.late ? "warn" : ""}"><small>Over ${s.speed.lateMinutes} min</small><b>${s.speed.late}</b></div>
+  </div>
+  <div class="box"><div class="tr head"><span>Rider</span><span class="r">Deliveries</span><span class="r">Avg min</span></div>` +
+    s.speed.byRider.map(r => `<div class="tr"><span>${esc(r.rider)}${r.late ? ` <small style="color:#a3271a">${r.late} over ${s.speed.lateMinutes} min</small>` : ""}</span><span class="r">${r.count}</span><span class="r">${r.avgTotal}</span></div>`).join("") +
+    `</div>
+  <div class="box"><div class="tr head"><span>Slowest orders</span><span class="r">Waited</span><span class="r">Total min</span></div>` +
+    s.speed.slowest.map(r => `<div class="tr"><span>#${r.order_no} · ${esc(r.rider)}</span><span class="r">${r.wait}</span><span class="r">${r.total}</span></div>`).join("") + `</div>` : ""}
+
+  ${bk && bk.total ? `<h2>Table bookings</h2>
+  <div class="cards">
+    <div class="card"><small>Bookings</small><b>${bk.total}</b><small>${bk.guests} guests</small></div>
+    <div class="card"><small>Seated</small><b>${bk.seated}</b><small>${bk.seatedGuests} guests</small></div>
+    <div class="card ${bk.noShow ? "warn" : ""}"><small>No-shows</small><b>${bk.noShow}</b><small>${bk.noShowRate === null ? "" : bk.noShowRate + "% of bookings with a known result"}</small></div>
+    <div class="card"><small>Cancelled</small><b>${bk.cancelled}</b></div>
+    ${bk.waiting ? `<div class="card"><small>Still waiting</small><b>${bk.waiting}</b></div>` : ""}
+    ${bk.unmarked ? `<div class="card warn"><small>Past, not marked</small><b>${bk.unmarked}</b><small>Seat or No-show them</small></div>` : ""}
+  </div>
+  ${bk.repeatNoShows.length ? `<div class="box"><div class="tr head"><span>Missed more than once</span><span class="r"></span><span class="r">Times</span></div>` +
+    bk.repeatNoShows.map(g => `<div class="tr"><span>${esc(g.name)}${g.phone ? ` <small>${esc(g.phone)}</small>` : ""}</span><span class="r"></span><span class="r">${g.times}</span></div>`).join("") + `</div>` : ""}
+  ${bk.byDay.length > 1 ? `<div class="box"><div class="tr head"><span>Day</span><span class="r">Bookings</span><span class="r">No-show</span></div>` +
+    bk.byDay.map(d => `<div class="tr"><span>${nice(d.date)}</span><span class="r">${d.bookings}</span><span class="r">${d.noShow}</span></div>`).join("") + `</div>` : ""}` : ""}
+
+  ${s.bottomLine ? `<h2>Rough bottom line (estimate)</h2><p><a href="/profit.html?by=day&from=${s.from}&to=${s.to}"><b>Profit &amp; Loss</b> (daily, weekly, monthly; ingredients counted once) →</a></p>
+  <div class="cards">
+    <div class="card"><small>Sales</small><b>${money(s.bottomLine.sales)}</b></div>
+    <div class="card"><small>Ingredients used</small><b>${money(s.bottomLine.food)}</b>${s.bottomLine.noFoodCost ? `<small>no ingredient costs entered</small>` : ""}</div>
+    <div class="card"><small>Cash out of drawer</small><b>${money(s.bottomLine.drawerExpenses)}</b>${s.bottomLine.noExpenses ? `<small>none recorded</small>` : ""}</div>
+    ${s.bottomLine.otherExpenses > 0 ? `<div class="card"><small>Paid outside drawer</small><b>${money(s.bottomLine.otherExpenses)}</b><small>bank, Easypaisa, owner</small></div>` : ""}
+    <div class="card ${s.bottomLine.profit < 0 ? "warn" : ""}"><small>Left over</small><b>${money(s.bottomLine.profit)}</b><small>${s.bottomLine.margin === null ? "" : s.bottomLine.margin + "% of sales"}</small></div>
+  </div>
+  ${s.bottomLine.byCategory && s.bottomLine.byCategory.length ? `<div class="box"><div class="tr head"><span>Expenses by category</span><span class="r">%</span><span class="r">Amount</span></div>` +
+    s.bottomLine.byCategory.map(g => `<div class="tr"><span>${esc(g.category)} <small>${g.count}×</small></span><span class="r">${g.pct}%</span><span class="r">${money(g.amount)}</span></div>`).join("") + `</div>` : ""}
+  <p><small>Rent, salaries and bills are included only if written down (paid from the drawer, or added in Cash drawer > Expenses outside the drawer). If ingredients were bought with drawer cash, they are counted twice here (as cash out and as ingredients used).</small></p>` : ""}
+
+  ${s.purchases ? `<h2>Ingredients bought</h2>
+  <div class="cards">
+    <div class="card"><small>Paid for ingredients</small><b>${money(s.purchases.total)}</b><small>${s.purchases.count} deliveries received</small></div>
+    ${s.purchases.unpriced ? `<div class="card warn"><small>No price written</small><b>${s.purchases.unpriced}</b><small>deliveries, not counted</small></div>` : ""}
+  </div>
+  ${s.purchases.bySupplier.length ? `<div class="box"><div class="tr head"><span>Bought from</span><span class="r">Times</span><span class="r">Paid</span></div>` +
+    s.purchases.bySupplier.map(g => `<div class="tr"><span>${esc(g.name)}</span><span class="r">${g.count}</span><span class="r">${money(g.paid)}</span></div>`).join("") + `</div>` : ""}
+  ${s.purchases.top.length ? `<div class="box"><div class="tr head"><span>Ingredient</span><span class="r">Received</span><span class="r">Paid</span></div>` +
+    s.purchases.top.map(l => `<div class="tr"><span>${esc(l.name)}</span><span class="r">${l.qty} ${esc(l.unit)}</span><span class="r">${money(l.paid)}</span></div>`).join("") + `</div>` : ""}` : ""}
+
+  ${s.foodCost ? `<h2>Ingredient cost (estimate)</h2>
+  <div class="cards">
+    <div class="card"><small>Ingredients used</small><b>${money(s.foodCost.total)}</b><small>at the cost when each order was taken</small></div>
+    <div class="card"><small>Food cost</small><b>${s.foodCost.pct === null ? "-" : s.foodCost.pct + "%"}</b><small>of food sales (without delivery charges)</small></div>
+    ${s.foodCost.withoutCost ? `<div class="card warn"><small>No cost entered</small><b>${s.foodCost.withoutCost}</b><small>used ingredients, not counted</small></div>` : ""}
+  </div>
+  ${s.foodCost.top.length ? `<div class="box"><div class="tr head"><span>Ingredient</span><span class="r">Used</span><span class="r">Cost</span></div>` +
+    s.foodCost.top.map(l => `<div class="tr"><span>${esc(l.name)}</span><span class="r">${l.qty} ${esc(l.unit)}</span><span class="r">${money(l.cost)}</span></div>`).join("") + `</div>` : ""}` : ""}
+
+  ${s.itemProfit && s.itemProfit.items.length ? `<h2>Profit by item (estimate)</h2>
+  <div class="cards">
+    <div class="card"><small>Profit on costed items</small><b>${money(s.itemProfit.profit)}</b><small>sales ${money(s.itemProfit.sales)} minus ingredients ${money(s.itemProfit.cost)}</small></div>
+    <div class="card"><small>Margin</small><b>${s.itemProfit.margin === null ? "-" : s.itemProfit.margin + "%"}</b></div>
+    ${s.itemProfit.withoutRecipe ? `<div class="card warn"><small>No recipe</small><b>${s.itemProfit.withoutRecipe}</b><small>item sizes sold, not counted</small></div>` : ""}
+  </div>
+  <div class="box"><div class="tr head"><span>Item</span><span class="r">Sold</span><span class="r">Profit</span></div>` +
+    s.itemProfit.items.map(i => `<div class="tr"><span>${esc(i.name)} <small>${i.margin === null ? "" : i.margin + "%"}</small></span><span class="r">${i.qty}</span><span class="r" style="color:${i.profit < 0 ? "#a3271a" : "inherit"}">${money(i.profit)}</span></div>`).join("") + `</div>` : ""}
+
+  ${perPieceHtml(s.itemProfit)}
+  ${stockUsedHtml(s.stockUsed)}
+
+  ${s.cashMoves ? `<h2>Cash in / out of the drawer</h2>
+  <div class="cards">
+    <div class="card ${s.cashMoves.out ? "warn" : ""}"><small>Cash out</small><b>${money(s.cashMoves.out)}</b></div>
+    <div class="card"><small>Cash in</small><b>${money(s.cashMoves.in)}</b></div>
+  </div>
+  ${s.cashMoves.byCategory.length ? `<div class="box"><div class="tr head"><span>Category</span><span class="r">Times</span><span class="r">Amount</span></div>` +
+    s.cashMoves.byCategory.map(g => `<div class="tr"><span>${esc(g.category)}</span><span class="r">${g.count}</span><span class="r">${money(g.amount)}</span></div>`).join("") + `</div>` : ""}
+  <div class="box"><div class="tr head"><span>Reason</span><span class="r">Times</span><span class="r">Amount</span></div>` +
+    s.cashMoves.byReason.map(g => `<div class="tr"><span>${esc(g.reason)} <small>${g.kind === "in" ? "in" : "out"}</small></span><span class="r">${g.count}</span><span class="r">${money(g.amount)}</span></div>`).join("") + `</div>
+  ${s.cashMoves.byDay.length > 1 ? `<div class="box"><div class="tr head"><span>Day</span><span class="r">Out</span><span class="r">In</span></div>` +
+    s.cashMoves.byDay.map(d => `<div class="tr"><span>${nice(d.date)}</span><span class="r">${money(d.out)}</span><span class="r">${money(d.in)}</span></div>`).join("") + `</div>` : ""}` : ""}
+
+  ${s.byArea && s.byArea.length ? `<h2>Delivery by area</h2><div class="box"><div class="tr head"><span></span><span class="r">Orders</span><span class="r">Charges</span></div>` +
+    s.byArea.map(a => `<div class="tr"><span>${esc(a.area)}</span><span class="r">${a.orders}</span><span class="r">${money(a.fees)}</span></div>`).join("") + `</div>` : ""}
+
+  ${s.customers && s.customers.customers ? `<h2>Best customers</h2>
+  <div class="cards">
+    <div class="card"><small>Customers (by phone)</small><b>${s.customers.customers}</b><small>${s.customers.orders} order${s.customers.orders === 1 ? "" : "s"}, ${money(s.customers.spent)}</small></div>
+    <div class="card"><small>Came back</small><b>${s.customers.cameBack}</b><small>ordered before this period too</small></div>
+    <div class="card"><small>New, ordered again</small><b>${s.customers.repeat}</b><small>${s.customers.fresh} new with one order</small></div>
+  </div>
+  <div class="box"><div class="tr head"><span>Customer</span><span class="r">Orders</span><span class="r">Spent</span></div>` +
+    s.customers.top.map(c => `<div class="tr"><span>${esc(c.name || "(no name)")}${c.phone ? ` <small>${esc(c.phone)}</small>` : ""}${c.before ? ` <small>· came back</small>` : ""}</span><span class="r">${c.orders}</span><span class="r">${money(c.spent)}</span></div>`).join("") + `</div>
+  ${s.customers.otherOrders ? `<p><small>${s.customers.otherOrders} other order${s.customers.otherOrders === 1 ? "" : "s"} had no phone number, so ${s.customers.otherOrders === 1 ? "it is" : "they are"} not listed.</small></p>` : ""}` : ""}
+
+  <h2>By staff member</h2>
+  <div class="box">${rows(s.byStaff, [x => x.staff, x => x.orders, x => x.sales, "Orders"])}</div>`;
+}
+
+document.getElementById("chips").onclick = e => {
+  const b = e.target.closest(".chip"); if(!b) return;
+  if(b.dataset.r === "custom"){ $("cFrom").value = $("cFrom").value || today; $("cTo").value = $("cTo").value || today; document.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c === b)); $("custom").classList.add("show"); return; }
+  const [f, t] = rangeFor(b.dataset.r); show(f, t, b.dataset.r);
+};
+$("cGo").onclick = () => { if(!$("cFrom").value || !$("cTo").value) return toast("Choose both dates"); show($("cFrom").value, $("cTo").value, "custom"); };
+
+POS.ready.then(async () => {
+  if(!POS.is()){ location.replace("/cashier.html"); return; }        // managers only
+  try{
+    const first = await get("/api/reports/summary");                 // also tells us the shop's "today"
+    today = first.today;
+    loadSugg();
+    // Step 255: opened from Profit & Loss with ?from=&to=
+    const u = new URLSearchParams(location.search), qf = u.get("from"), qt = u.get("to");
+    if(/^\d{4}-\d{2}-\d{2}$/.test(qf || "") && /^\d{4}-\d{2}-\d{2}$/.test(qt || "")){ $("cFrom").value = qf; $("cTo").value = qt; document.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c.dataset.r === "custom")); $("custom").classList.add("show"); show(qf, qt, "custom"); return; }
+    const empty = d => !d.orders && !d.cancelled.orders && !d.byMethod.length && !(d.reservations && d.reservations.total);
+    if(empty(first)){
+      // nothing today yet: open on the last 7 days (then 30) so the page is not blank
+      for(const key of ["last7", "last30"]){
+        const [f, t] = rangeFor(key), d = await get(`/api/reports/summary?from=${f}&to=${t}`);
+        if(!empty(d)){ document.querySelector(`[data-r="${key}"]`).classList.add("on"); render(d); $("fbNote").textContent = `Aaj abhi koi order nahi, is liye ${key === "last7" ? "pichle 7 din" : "pichle 30 din"} dikhaye hain.`; return; }
+      }
+    }
+    document.querySelector('[data-r="today"]').classList.add("on");
+    render(first);
+  }catch(err){ toast(err.message); }
+});
+</script>
+</body>
+</html>

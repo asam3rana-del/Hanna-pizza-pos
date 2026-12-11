@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#2b2420">
+<title>Online</title>
+<style>
+  :root{--bg:#f4efe8;--panel:#fffaf3;--ink:#2b2420;--muted:#7d7066;--line:#e0d6ca;--accent:#c93c26}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif}
+  button,input{font:inherit}
+  button:focus-visible,input:focus-visible{outline:3px solid #1b6fd1;outline-offset:1px}
+  header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--ink);color:#fff;position:sticky;top:0;z-index:5}
+  header h1{margin:0;font-size:19px}header a{color:#fff;font-size:14px}
+  .wrap{max-width:680px;margin:0 auto;padding:12px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0}
+  .muted{color:var(--muted);font-size:14px}
+  label.opt{display:flex;gap:10px;align-items:flex-start;padding:8px;border:1px solid var(--line);border-radius:10px;margin:6px 0;background:#fff;cursor:pointer}
+  input[type=text]{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px}
+  .btn{padding:10px 18px;border:0;border-radius:8px;background:var(--accent);color:#fff;font-weight:700;cursor:pointer}
+  .warn{color:#9a2514;font-weight:600}
+  code{background:#efe6da;padding:1px 5px;border-radius:5px}
+</style>
+</head>
+<body>
+<header><h1>Online</h1><a href="/" style="margin-left:auto">Home</a></header>
+<div class="wrap">
+  <div class="card">
+    <b>Who may use the POS from the internet?</b>
+    <div class="muted" style="margin:4px 0 6px">The shop's Wi-Fi always works. From the internet, customers can always open their order tracking link. This switch is only for staff.</div>
+    <label class="opt"><input type="radio" name="staff" value="off"><span><b>Nobody (safest)</b><br><span class="muted">From outside the shop only order tracking works.</span></span></label>
+    <label class="opt"><input type="radio" name="staff" value="manager"><span><b>Manager only</b><br><span class="muted">The owner can see reports, orders, stock from home. Cashier / waiter logins from outside are refused.</span></span></label>
+    <label class="opt"><input type="radio" name="staff" value="all"><span><b>All staff</b><br><span class="muted">Only if staff really work from outside the shop. Use 6-digit PINs.</span></span></label>
+    <div class="muted" style="margin-top:6px">Wrong PINs from the internet: 5 from one address = that address waits 15 minutes; 15 in an hour from anywhere = all internet logins wait 30 minutes. Every lock is in Staff > Activity log.</div>
+  </div>
+  <div class="card">
+    <label for="url"><b>Public address of this POS</b> (for customers' tracking links)</label>
+    <div class="muted" style="margin:4px 0 6px">From your Cloudflare Tunnel, like <code>https://track.myshop.com</code>. Empty = the tracking link is not sent (the shop's Wi-Fi link still works).</div>
+    <input type="text" id="url" placeholder="https://..." autocomplete="off" spellcheck="false">
+  </div>
+  <button class="btn" id="save">Save</button>
+  <div id="msg" class="muted" role="status" style="margin-top:8px"></div>
+  <div class="card" id="seen"></div>
+  <div class="card muted">How to put the POS on the internet: see <b>ONLINE-SETUP.md</b> in the program folder (Cloudflare Tunnel for customers and the owner; Tailscale only for the owner's phone).</div>
+</div>
+<script src="/auth.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function api(url, method, body){ const r = await fetch(url, method ? { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : undefined); const d = await r.json().catch(() => ({})); if(!r.ok) throw new Error(d.error || "Request failed"); return d; }
+function draw(d){
+  document.querySelectorAll("input[name=staff]").forEach(x => x.checked = x.value === d.staff);
+  $("url").value = d.publicUrl || "";
+  const s = d.seen || {};
+  $("seen").innerHTML = `<b>Since the server started</b><div class="muted">From the internet: ${Number(s.allowed || 0)} allowed, ${Number(s.blocked || 0)} blocked, ${Number(s.loginFails || 0)} wrong PINs${s.last ? " · last at " + esc(new Date(s.last).toLocaleString()) : ""}.</div>`
+    + (d.here ? `<div class="warn" style="margin-top:6px">You are using this page from the internet.</div>` : "");
+}
+$("save").onclick = async () => {
+  const staff = (document.querySelector("input[name=staff]:checked") || {}).value || "off";
+  if(staff === "all" && !confirm("All staff will be able to log in from the internet. Continue?")) return;
+  try{ draw(await api("/api/online", "PUT", { staff, publicUrl: $("url").value.trim() })); $("msg").textContent = "Saved."; }catch(e){ $("msg").textContent = e.message; }
+};
+POS.ready.then(() => { if(!POS.is()){ document.querySelector(".wrap").innerHTML = '<p style="padding:24px">Only the manager can open this screen. <a href="/cashier.html">Back</a></p>'; return; } api("/api/online").then(draw).catch(e => $("msg").textContent = e.message); });
+</script>
+</body>
+</html>

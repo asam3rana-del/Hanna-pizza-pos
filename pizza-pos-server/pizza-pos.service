@@ -1,0 +1,14 @@
+# Linux only (optional): sudo cp pizza-pos.service /etc/systemd/system/ ; edit User and paths ; sudo systemctl enable --now pizza-pos
+[Unit]
+Description=Pizza POS server
+After=network-online.target
+
+[Service]
+WorkingDirectory=/opt/pizza-pos-server
+ExecStart=/usr/bin/node server.js
+Restart=always
+RestartSec=5
+User=pizza
+
+[Install]
+WantedBy=multi-user.target

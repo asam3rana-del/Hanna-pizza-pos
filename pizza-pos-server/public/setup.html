@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#2b2420">
+<title>Shop setup</title>
+<style>
+  :root{--bg:#f4efe8;--panel:#fffaf3;--ink:#2b2420;--muted:#7d7066;--line:#e0d6ca;--accent:#c93c26;--ok:#2e8b4f}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif}
+  button,input,textarea{font:inherit}
+  button{cursor:pointer}
+  button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid #1b6fd1;outline-offset:1px}
+  header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--ink);color:#fff;position:sticky;top:0;z-index:5}
+  header h1{margin:0;font-size:19px}header a{color:#fff;font-size:14px}
+  .wrap{max-width:760px;margin:0 auto;padding:12px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0;border-left:6px solid #d99a00}
+  .card.done{border-left-color:var(--ok)}
+  .top{display:flex;gap:10px;align-items:center}
+  .tick{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;background:#fde7bd;color:#8a5600;flex:none}
+  .done .tick{background:#cdeed8;color:#1c6a37}
+  h2{margin:0;font-size:17px;flex:1}
+  .muted{color:var(--muted);font-size:14px}
+  .btn{padding:8px 14px;border:1px solid var(--line);background:#fff;border-radius:8px;font-weight:600;color:var(--ink);text-decoration:none;display:inline-block}
+  .btn.main{background:var(--accent);border-color:var(--accent);color:#fff}
+  label{display:block;font-size:14px;margin-top:8px}
+  input,textarea{width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;background:#fff;margin-top:3px}
+  textarea{min-height:140px;font-family:ui-monospace,Consolas,monospace;font-size:13px}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}td,th{padding:4px 6px;border-bottom:1px dashed var(--line);text-align:left}
+  .err{color:var(--accent);font-weight:600}
+  .bar{height:10px;background:#e8dfd3;border-radius:6px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--ok)}
+  .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;display:none;z-index:20;max-width:90%}
+  .toast.err{background:var(--accent)}
+</style>
+</head>
+<body>
+<header><h1>Shop setup</h1><a href="/" style="margin-left:auto">Home</a></header>
+<div class="wrap">
+  <div id="prog" class="muted">Loading…</div>
+  <div id="steps"></div>
+  <p class="muted">When all is green, run <a href="/check.html">Shop check</a> once more and start a few test orders.</p>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script src="/auth.js"></script>
+<script src="/logo-tool.js"></script>
+<script>
+// Step 253: one page to set up a new shop: details, menu (import from Excel), printers, staff, backup, license, cash drawer.
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function toast(m, err){ const t = $("toast"); t.textContent = m; t.className = "toast" + (err ? " err" : ""); t.style.display = "block"; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = "none", 4000); }
+async function api(url, method, body){ const r = await fetch(url, method ? { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) } : undefined); const d = await r.json().catch(() => ({})); if(!r.ok){ const e = new Error(d.error || "Request failed"); e.data = d; throw e; } return d; }
+let S = null;
+const EXAMPLE = "Name\tCategory\tSize\tPrice\nTikka Pizza\tPizza\tSmall\t650\nTikka Pizza\tPizza\tMedium\t1050\nTikka Pizza\tPizza\tLarge\t1450\nZinger Burger\tBurgers\t480";
+async function load(){
+  try{
+    S = await api("/api/setup");
+    $("prog").innerHTML = `<b>${S.done} of ${S.total} done</b><div class="bar"><i style="width:${Math.round(S.done / S.total * 100)}%"></i></div>`;
+    $("steps").innerHTML = S.steps.map((s, i) => `<div class="card ${s.done ? "done" : ""}" id="st-${s.id}"><div class="top"><span class="tick">${s.done ? "✓" : i + 1}</span><h2>${esc(s.title)}</h2>${s.link ? `<a class="btn" href="${esc(s.link)}">Open</a>` : ""}</div><div class="muted" style="margin-top:6px">${esc(s.text)}</div>${extra(s)}</div>`).join("");
+    bind();
+  }catch(e){ $("prog").textContent = e.message; }
+}
+function extra(s){
+  if(s.id === "shop") return `<label>Shop name<input id="shName" maxlength="40" value="${esc(S.shop.shopName === "Pizza Shop" ? "" : S.shop.shopName)}"></label>
+    <label>Address<input id="shAddr" maxlength="80" value="${esc(S.shop.shopAddress)}"></label>
+    <label>Phone<input id="shPhone" maxlength="30" inputmode="tel" value="${esc(S.shop.shopPhone)}"></label>
+    <label>Line at the bottom of the bill<input id="shFoot" maxlength="60" value="${esc(S.shop.footer)}"></label>
+    <div style="margin-top:8px"><b>Logo</b> (optional): <img id="shLogo" alt="" style="max-height:50px;vertical-align:middle;display:none;background:#fff;border:1px solid #eee;border-radius:6px">
+      <label class="btn" style="cursor:pointer">Choose picture<input type="file" id="shLogoFile" accept="image/png,image/jpeg,image/webp" style="display:none"></label>
+      <div class="muted" style="font-size:13px">Printed on the bill and shown on the login screen and the customer's track page. Change it later in Cashier > Printers.</div></div>
+    <button class="btn main" id="shSave" style="margin-top:8px">Save shop details</button>`;
+  if(s.id === "menu") return `<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="hideDemo">Hide the demo items</button><a class="btn" href="/menu.html">Menu editor</a></div>
+    <details style="margin-top:10px"${s.done ? "" : " open"}><summary><b>Import the menu from Excel</b></summary>
+      <div class="muted" style="margin:6px 0">In Excel make columns <b>Name, Category, Size, Price</b> (and optionally <b>Urdu name</b>). One row per size; an item with one price can be <b>Name, Category, Price</b>. Select the rows, copy, and paste here. A CSV file's text works too. An item that is already on the menu gets the new prices.</div>
+      <textarea id="mText" spellcheck="false" placeholder="${esc(EXAMPLE)}"></textarea>
+      <div style="display:flex;gap:8px;margin-top:8px"><button class="btn" id="mPrev">Check (preview)</button><button class="btn main" id="mGo">Import</button></div>
+      <div id="mOut"></div></details>`;
+  return "";
+}
+function showImport(d){
+  const errs = d.errors && d.errors.length ? `<div class="err" style="margin-top:8px">${d.errors.length} mistake(s), nothing saved:</div>` + d.errors.map(e => `<div class="err">Line ${e.line}: ${esc(e.error)}</div>`).join("") : "";
+  const rows = (d.items || []).map(i => `<tr><td>${i.action === "update" ? "↻" : "+"} ${esc(i.name)}${i.name_ur ? ` <span dir="rtl">${esc(i.name_ur)}</span>` : ""}</td><td>${esc(i.category)}</td><td>${i.prices.map(p => (p.size === "Regular" ? "" : esc(p.size) + " ") + Math.round(p.price)).join(" · ")}</td></tr>`).join("");
+  $("mOut").innerHTML = errs + (rows ? `<table><tr><th>Item (+ new, ↻ update)</th><th>Category</th><th>Prices</th></tr>${rows}</table>` : "");
+}
+function bind(){
+  const on = (id, f) => { const el = $(id); if(el) el.onclick = f; };
+  // Step 264: shop logo
+  const lg = $("shLogo"); if(lg) fetch("/api/shop").then(r => r.json()).then(d => { if(d.logo){ lg.src = "/api/shop/logo.png?v=" + encodeURIComponent(d.logo); lg.style.display = ""; } }).catch(() => {});
+  const lf = $("shLogoFile"); if(lf) lf.onchange = async (ev) => {
+    const f = ev.target.files[0]; ev.target.value = ""; if(!f) return;
+    try{ const l = await LogoTool.make(f); await api("/api/settings/logo", "PUT", { png: l.png, raster: l.raster }); toast("Logo saved"); lg.src = l.png; lg.style.display = ""; }
+    catch(e){ toast(e.message, true); }
+  };
+  on("shSave", async () => {
+    try{ await api("/api/settings/printers", "PUT", { shopName: $("shName").value.trim(), shopAddress: $("shAddr").value.trim(), shopPhone: $("shPhone").value.trim(), footer: $("shFoot").value.trim() }); toast("Saved"); load(); }
+    catch(e){ toast(e.message, true); }
+  });
+  on("hideDemo", async () => { if(!confirm("Hide the demo items (Chicken Tikka, Fajita, Cheese Lover, Fries, Garlic Bread, Cold Drink)? Old orders keep them.")) return; try{ const r = await api("/api/setup/hide-demo", "POST"); toast(r.hidden + " demo item(s) hidden"); load(); }catch(e){ toast(e.message, true); } });
+  on("mPrev", async () => { try{ showImport(await api("/api/menu/import", "POST", { text: $("mText").value, dryRun: true })); }catch(e){ showImport(e.data || {}); toast(e.message, true); } });
+  on("mGo", async () => {
+    const text = $("mText").value;
+    try{ const r = await api("/api/menu/import", "POST", { text }); toast(`${r.added} added, ${r.updated} updated`); await load(); }
+    catch(e){ const keep = text; await load(); const t = $("mText"); if(t){ t.value = keep; t.closest("details").open = true; } showImport(e.data || {}); toast(e.message, true); }
+  });
+}
+POS.ready.then(() => { if(!POS.is()){ document.querySelector(".wrap").innerHTML = '<p style="padding:24px">Only the manager can open this screen. <a href="/cashier.html">Back</a></p>'; return; } load(); });
+</script>
+</body>
+</html>

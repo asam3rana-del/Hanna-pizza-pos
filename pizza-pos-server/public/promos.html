@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#2b2420">
+<title>Promo codes</title>
+<style>
+  :root{--bg:#f4efe8;--panel:#fffaf3;--ink:#2b2420;--muted:#7d7066;--line:#e0d6ca;--accent:#c93c26;--ok:#2e8b4f}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif}
+  button,input,select{font:inherit}
+  button{cursor:pointer}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #1b6fd1;outline-offset:1px}
+  header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--ink);color:#fff;position:sticky;top:0;z-index:5;flex-wrap:wrap}
+  header h1{margin:0;font-size:19px}header a{color:#fff;font-size:14px}
+  .wrap{max-width:720px;margin:0 auto;padding:12px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0}
+  .card.off{opacity:.6}
+  .muted{color:var(--muted);font-size:14px}
+  .code{font:700 20px ui-monospace,Consolas,monospace;letter-spacing:1px}
+  .btn{padding:8px 14px;border:1px solid var(--line);background:#fff;border-radius:8px;font-weight:600}
+  .btn.main{background:var(--accent);border-color:var(--accent);color:#fff}
+  label{display:block;font-size:14px;margin-top:8px}
+  input,select{width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;background:#fff;margin-top:3px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .days{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.days label{display:flex;gap:4px;align-items:center;margin:0;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:#fff}.days input{width:auto;margin:0}
+  dialog{border:0;border-radius:14px;padding:16px;max-width:520px;width:94vw}
+  .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;display:none;z-index:20;max-width:90%}
+  .toast.err{background:var(--accent)}
+</style>
+</head>
+<body>
+<header><h1>Promo codes</h1><a href="/" style="margin-left:auto">Home</a></header>
+<div class="wrap">
+  <div class="muted">The cashier types a code on an unpaid order: Today's orders &gt; Promo. One code per order. A % code is worked out again if the order is changed.</div>
+  <button class="btn main" id="add" style="margin:10px 0">+ New code</button>
+  <div id="list">Loading…</div>
+</div>
+<dialog id="dlg">
+  <h3 id="dTitle" style="margin-top:0">New code</h3>
+  <div class="two"><label>Code<input id="fCode" maxlength="20" autocomplete="off" placeholder="FRIDAY20" style="text-transform:uppercase"></label>
+    <label>Kind<select id="fKind"><option value="percent">% off</option><option value="amount">Rs off</option></select></label></div>
+  <div class="two"><label id="lVal">Percent<input id="fVal" type="number" min="1"></label><label>Most off (Rs, % codes, empty = no limit)<input id="fMax" type="number" min="0"></label></div>
+  <label>Smallest order (Rs of items, 0 = any)<input id="fMin" type="number" min="0" value="0"></label>
+  <div class="two"><label>From date (empty = now)<input id="fFrom" type="date"></label><label>To date (empty = no end)<input id="fTo" type="date"></label></div>
+  <label>Only on these days (none ticked = every day)</label><div class="days" id="fDays"></div>
+  <div class="two"><label>From hour (empty = all day)<input id="fHf" type="number" min="0" max="23" placeholder="15"></label><label>To hour<input id="fHt" type="number" min="1" max="24" placeholder="18"></label></div>
+  <div class="two"><label>Times in all (empty = no limit)<input id="fUses" type="number" min="1"></label><label>Times per customer phone (empty = no limit)<input id="fPer" type="number" min="1"></label></div>
+  <label>Note (for you)<input id="fNote" maxlength="80"></label>
+  <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="fOn" style="width:auto" checked> Code is on</label>
+  <div style="display:flex;gap:8px;margin-top:12px"><button class="btn" style="flex:1" onclick="dlg.close()">Cancel</button><button class="btn main" style="flex:1" id="save">Save</button></div>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+<script src="/auth.js"></script>
+<script>
+// Step 251: the manager's promo codes
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money = n => "Rs " + Math.round(n).toLocaleString("en-US");
+const DN = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+function toast(m, err){ const t = $("toast"); t.textContent = m; t.className = "toast" + (err ? " err" : ""); t.style.display = "block"; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = "none", 3500); }
+async function api(url, method, body){ const r = await fetch(url, method ? { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) } : undefined); const d = await r.json().catch(() => ({})); if(!r.ok) throw new Error(d.error || "Request failed"); return d; }
+let list = [], editing = null;
+const rule = p => [p.kind === "percent" ? `${p.value}% off${p.max_off ? " (most " + money(p.max_off) + ")" : ""}` : `${money(p.value)} off`, p.min_order ? `order ${money(p.min_order)}+` : "",
+  p.date_from || p.date_to ? `${p.date_from || "now"} to ${p.date_to || "no end"}` : "", p.weekdays.length ? p.weekdays.map(d => DN[d]).join("/") : "",
+  p.hour_from !== null && p.hour_from !== undefined ? `${p.hour_from}:00–${p.hour_to}:00` : "", p.max_uses ? `${p.max_uses} times in all` : "", p.per_phone ? `${p.per_phone}× per customer` : ""].filter(Boolean).join(" · ");
+async function load(){
+  try{
+    list = await api("/api/promos");
+    $("list").innerHTML = list.map(p => `<div class="card ${p.active ? "" : "off"}"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span class="code">${esc(p.code)}</span><button class="btn" data-edit="${p.id}">Edit</button></div>
+      <div>${esc(rule(p))}${p.active ? "" : " · <b>OFF</b>"}</div>${p.note ? `<div class="muted">${esc(p.note)}</div>` : ""}
+      <div class="muted" style="margin-top:4px">Used ${p.uses} time${p.uses === 1 ? "" : "s"} · ${money(p.off)} off · sales of those orders ${money(p.sales)}</div></div>`).join("") || '<div class="muted">No codes yet.</div>';
+  }catch(e){ $("list").textContent = e.message; }
+}
+$("fDays").innerHTML = DN.map((d, i) => `<label><input type="checkbox" value="${i}"> ${d}</label>`).join("");
+$("fKind").onchange = () => { $("lVal").firstChild.textContent = $("fKind").value === "percent" ? "Percent" : "Rs off"; };
+function openDlg(p){
+  editing = p || null; $("dTitle").textContent = p ? "Edit " + p.code : "New code";
+  $("fCode").value = p ? p.code : ""; $("fKind").value = p ? p.kind : "percent"; $("fKind").onchange();
+  $("fVal").value = p ? p.value : ""; $("fMax").value = p && p.max_off !== null ? p.max_off : ""; $("fMin").value = p ? p.min_order : 0;
+  $("fFrom").value = p && p.date_from || ""; $("fTo").value = p && p.date_to || ""; $("fHf").value = p && p.hour_from !== null ? p.hour_from : ""; $("fHt").value = p && p.hour_to !== null ? p.hour_to : "";
+  $("fUses").value = p && p.max_uses !== null ? p.max_uses : ""; $("fPer").value = p && p.per_phone !== null ? p.per_phone : ""; $("fNote").value = p && p.note || ""; $("fOn").checked = p ? p.active : true;
+  $("fDays").querySelectorAll("input").forEach(x => x.checked = !!p && p.weekdays.includes(Number(x.value)));
+  dlg.showModal();
+}
+$("add").onclick = () => openDlg(null);
+$("list").onclick = e => { const b = e.target.closest("[data-edit]"); if(b) openDlg(list.find(p => p.id == b.dataset.edit)); };
+$("save").onclick = async () => {
+  const n = id => $(id).value === "" ? null : Number($(id).value);
+  const body = { code: $("fCode").value, kind: $("fKind").value, value: Number($("fVal").value), max_off: n("fMax"), min_order: Number($("fMin").value) || 0,
+    date_from: $("fFrom").value || null, date_to: $("fTo").value || null, weekdays: [...$("fDays").querySelectorAll("input:checked")].map(x => Number(x.value)),
+    hour_from: n("fHf"), hour_to: n("fHt"), max_uses: n("fUses"), per_phone: n("fPer"), note: $("fNote").value, active: $("fOn").checked };
+  try{ if(editing) await api("/api/promos/" + editing.id, "PUT", body); else await api("/api/promos", "POST", body); dlg.close(); toast("Saved"); load(); }
+  catch(e){ toast(e.message, true); }
+};
+POS.ready.then(() => { if(!POS.is()){ document.querySelector(".wrap").innerHTML = '<p style="padding:24px">Only the manager can open this screen. <a href="/cashier.html">Back</a></p>'; return; } load(); });
+</script>
+</body>
+</html>

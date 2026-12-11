@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#2b2420">
+<title>Kitchen prep</title>
+<style>
+  :root{--bg:#f4efe8;--panel:#fffaf3;--ink:#2b2420;--muted:#7d7066;--line:#e0d6ca;--accent:#c93c26;--ok:#2e8b4f}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif}
+  button,input{font:inherit}
+  button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #1b6fd1;outline-offset:1px}
+  header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--ink);color:#fff;position:sticky;top:0;z-index:5;flex-wrap:wrap}
+  header h1{margin:0;font-size:19px}header a{color:#fff;font-size:14px}
+  .wrap{max-width:760px;margin:0 auto;padding:12px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0}
+  .muted{color:var(--muted);font-size:14px}
+  .sizes{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:8px}
+  .sz{background:#fff;border:2px solid var(--line);border-radius:14px;padding:12px;text-align:center}
+  .sz .n{font-size:46px;font-weight:800;line-height:1}
+  .sz .l{font-size:18px;font-weight:700}
+  .line{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line)}
+  label{display:block;font-size:14px;margin-top:8px}
+  input{padding:8px;border:1px solid var(--line);border-radius:8px;width:100%;margin-top:3px}
+  .btn{padding:9px 16px;border:0;border-radius:8px;background:var(--accent);color:#fff;font-weight:700;cursor:pointer;margin-top:10px}
+  .three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;align-items:end}
+  .warn{color:var(--accent);font-weight:700}
+</style>
+</head>
+<body>
+<header><h1>Kitchen prep</h1><input type="date" id="day" style="width:auto;margin:0;padding:4px 8px;border-radius:8px;border:0" aria-label="Day"><a href="/kitchen.html" style="margin-left:auto">Kitchen</a><a href="/">Home</a></header>
+<div class="wrap">
+  <div class="card"><div id="head" class="muted">Loading…</div><div class="sizes" id="sizes"></div><div id="dough" style="margin-top:10px"></div></div>
+  <div class="card"><b>Prep list</b><div class="muted">What to get ready (all items), same way: average of the same weekday + the extra %.</div><div id="items" style="margin-top:6px"></div></div>
+  <div class="card" id="setBox" hidden><b>Settings</b> (manager)
+    <div class="three"><label>Weeks to look back<input id="sWeeks" type="number" min="1" max="12"></label><label>Extra % for safety<input id="sBuf" type="number" min="0" max="100"></label><label>Dough categories<input id="sCats" placeholder="Pizza"></label></div>
+    <label>Flour in Stock (ingredient name, to compare)<input id="sFlour" placeholder="Flour"></label>
+    <div class="muted" style="margin-top:8px">Per size: dough ball weight and flour in one ball (grams). Empty = not used.</div>
+    <div id="sSizes"></div>
+    <button class="btn" id="sSave">Save</button>
+  </div>
+</div>
+<script src="/auth.js"></script>
+<script>
+// Step 252: how many dough balls per size to make today, the dough / flour that is, and the prep list. Changes nothing.
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const kg = n => (Math.round(n * 100) / 100).toLocaleString("en-US") + " kg";
+async function api(url, method, body){ const r = await fetch(url, method ? { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) } : undefined); const d = await r.json().catch(() => ({})); if(!r.ok) throw new Error(d.error || "Request failed"); return d; }
+let P = null;
+async function load(){
+  try{
+    P = await api("/api/prep" + ($("day").value ? "?date=" + $("day").value : ""));
+    if(!$("day").value) $("day").value = P.date;
+    $("head").innerHTML = `<b>${esc(P.weekday)} ${esc(P.date)}</b> · based on ${P.basedOn.length ? P.basedOn.length + " earlier " + esc(P.weekday) + (P.basedOn.length === 1 ? "" : "s") : "<span class='warn'>no earlier " + esc(P.weekday) + " with sales yet</span>"} · +${P.buffer}% extra`;
+    $("sizes").innerHTML = P.sizes.filter(s => s.plan || s.soldToday).map(s => `<div class="sz"><div class="l">${esc(s.size)}</div><div class="n">${s.plan}</div><div class="muted">dough balls</div>
+      <div class="muted" style="margin-top:4px">average ${s.avg} · last week ${s.lastWeek}</div>${s.soldToday ? `<div style="margin-top:4px"><b>${s.soldToday}</b> sold today · <b>${s.left}</b> left</div>` : ""}${s.doughKg !== null ? `<div class="muted">${kg(s.doughKg)} dough</div>` : ""}</div>`).join("") || '<div class="muted">No dough sales on earlier days yet.</div>';
+    let d = "";
+    if(P.doughKg !== null) d += `<div class="line"><span>Dough in all</span><b>${kg(P.doughKg)}</b></div>`;
+    if(P.flourKg !== null) d += `<div class="line"><span>Flour for it</span><b>${kg(P.flourKg)}</b></div>`;
+    if(P.flourStock && P.flourKg !== null){ const have = P.flourStock.unit === "g" ? P.flourStock.qty / 1000 : P.flourStock.unit === "kg" ? P.flourStock.qty : null; if(have !== null) d += `<div class="line"><span>${esc(P.flourStock.name)} in stock</span><b class="${have < P.flourKg ? "warn" : ""}">${kg(have)}${have < P.flourKg ? " — not enough!" : ""}</b></div>`; }
+    $("dough").innerHTML = d;
+    $("items").innerHTML = P.items.map(i => `<div class="line"><span>${esc(i.name)}${i.size !== "Regular" ? " (" + esc(i.size) + ")" : ""} <span class="muted">${esc(i.category)}</span></span><span><b>${i.plan}</b>${i.soldToday ? ` <span class="muted">(${i.soldToday} sold)</span>` : ""}</span></div>`).join("") || '<div class="muted">Nothing yet.</div>';
+    if(POS.is()) fillSettings();
+  }catch(e){ $("head").textContent = e.message; }
+}
+function fillSettings(){
+  const s = P.settings; $("setBox").hidden = false;
+  $("sWeeks").value = s.weeks; $("sBuf").value = s.buffer; $("sCats").value = s.categories.join(", "); $("sFlour").value = s.flourIngredient || "";
+  const names = [...new Set([...P.sizes.map(x => x.size), ...Object.keys(s.sizes), "Small", "Medium", "Large"])];
+  $("sSizes").innerHTML = names.map(n => `<div class="three"><b style="padding-bottom:10px">${esc(n)}</b><label>Ball g<input data-sz="${esc(n)}" data-f="ball" type="number" min="0" value="${(s.sizes[n] || {}).ball || ""}"></label><label>Flour g<input data-sz="${esc(n)}" data-f="flour" type="number" min="0" value="${(s.sizes[n] || {}).flour || ""}"></label></div>`).join("");
+}
+$("sSave").onclick = async () => {
+  const sizes = {}; document.querySelectorAll("[data-sz]").forEach(i => { (sizes[i.dataset.sz] = sizes[i.dataset.sz] || {})[i.dataset.f] = i.value; });
+  try{ await api("/api/prep/settings", "PUT", { weeks: Number($("sWeeks").value), buffer: Number($("sBuf").value), categories: $("sCats").value, flourIngredient: $("sFlour").value, sizes }); load(); }catch(e){ alert(e.message); }
+};
+$("day").onchange = load;
+POS.ready.then(() => { const u = POS.user(); if(!u) return; load(); });
+</script>
+</body>
+</html>

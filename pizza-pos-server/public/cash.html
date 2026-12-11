@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#2b2420">
+<title>Cash drawer</title>
+<style>
+  :root{--bg:#f4efe8;--panel:#fffaf3;--ink:#2b2420;--muted:#7d7066;--line:#e0d6ca;--accent:#c93c26;--ok:#2f8f4e;--bad:#a3271a}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif}
+  button{font:inherit;cursor:pointer}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #1b6fd1;outline-offset:1px}
+  header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--ink);color:#fff;position:sticky;top:0;z-index:5}
+  header h1{margin:0;font-size:19px;flex:1}
+  header a{color:#fff;font-size:14px}
+  .wrap{max-width:640px;margin:0 auto;padding:12px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+  .card h2{margin:0 0 8px;font-size:17px}
+  .muted{color:var(--muted);font-size:14px}
+  label{display:block;font-size:14px;color:var(--muted);margin-top:8px}
+  input,select{width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;font:inherit;margin-top:3px;background:#fff;color:var(--ink)}
+  .primary{width:100%;margin-top:12px;padding:14px;border:0;border-radius:10px;background:var(--accent);color:#fff;font-size:17px;font-weight:800}
+  .primary:disabled{background:#cdb8b2}
+  .ghost{padding:9px 12px;border:1px solid var(--line);background:#fff;border-radius:8px;font-weight:600}
+  .line{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
+  .line:first-of-type{border-top:0}
+  .line.total{font-weight:800;font-size:18px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .badge{display:inline-block;border-radius:10px;padding:2px 10px;font-weight:700;font-size:13px}
+  .in{background:#cdeed8;color:#1c6a37}.out{background:#fbd9d2;color:#9a2514}
+  .result{text-align:center;padding:16px 8px}
+  .result b{font-size:30px;display:block;margin:4px 0}
+  .ok{color:var(--ok)}.bad{color:var(--bad)}
+  .empty{color:var(--muted);text-align:center;padding:14px}
+  .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:10px;display:none;z-index:9}
+  .toast.err{background:var(--bad)}
+</style>
+</head>
+<body>
+<header><h1>Cash drawer</h1><a href="/cashier.html">Back to cashier</a></header>
+<div class="wrap" id="app"><div class="empty">Loading…</div></div>
+<div class="toast" id="toast"></div>
+
+<script src="/auth.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const money = n => "Rs " + Math.round(n).toLocaleString("en-US");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const time = iso => new Date(iso).toLocaleTimeString("en-GB", { hour:"2-digit", minute:"2-digit", hour12:false });
+const nice = s => { const [y,m,d] = s.split("-").map(Number); return new Date(y,m-1,d).toLocaleDateString("en-GB", { weekday:"short", day:"numeric", month:"short" }); };
+let data = null, history = [], exp = null, bills = null;
+
+function toast(msg, err){ const t = $("toast"); t.textContent = msg; t.className = "toast" + (err ? " err" : ""); t.style.display = "block"; clearTimeout(toast.h); toast.h = setTimeout(()=>t.style.display="none", 3200); }
+async function api(url, method, body){
+  const r = await fetch(url, method ? { method, headers:{"Content-Type":"application/json"}, body: JSON.stringify(body || {}) } : undefined);
+  const d = await r.json().catch(()=>({}));
+  if(!r.ok){ const e = new Error(d.error || "Request failed"); e.status = r.status; e.data = d; throw e; }
+  return d;
+}
+
+// Step 58: end-of-day message for WhatsApp (wa.me with no number opens WhatsApp's own contact picker)
+let shopName = "";
+function summaryText(){
+  const row = data.row, s = data.summary, L = [];
+  const methodName = m => ({ cash:"Cash", card:"Card", easypaisa:"Easypaisa/JazzCash", bank:"Bank transfer" }[m] || m);
+  L.push(`${shopName ? shopName + " - " : ""}${nice(data.date)}`);
+  if(s){
+    L.push(`Sales: ${money(s.sales)} (${s.orders} order${s.orders === 1 ? "" : "s"}, average ${money(s.avgOrder)})`);
+    const got = s.byMethod.filter(m => Math.round(m.amount) !== 0).map(m => `${methodName(m.method)} ${money(m.amount)}`);
+    if(got.length) L.push("Received: " + got.join(", "));
+    if(s.discount > 0) L.push(`Discounts: ${money(s.discount)}`);
+    if(s.refunds && s.refunds.amount > 0) L.push(`Refunds: ${money(s.refunds.amount)}`);
+    if(s.cancelled) L.push(`Cancelled orders: ${s.cancelled}`);
+    if(s.unpaid > 0) L.push(`Not paid yet: ${money(s.unpaid)}`);
+  }
+  const d = row.difference;
+  L.push(`Cash should be ${money(row.expected_cash)}, counted ${money(row.counted_cash)}: ` + (d === 0 ? "matches" : d < 0 ? "short by " + money(-d) : "extra " + money(d)));
+  if(row.note) L.push("Note: " + row.note);
+  L.push(`Closed by ${row.closed_by || ""} at ${time(row.closed_at)}`);
+  return L.join("\n");
+}
+
+async function load(){
+  api("/api/settings/printers").then(c => { const n = String(c.shopName || "").trim(); if(n !== shopName){ shopName = n; if(data) draw(); } }).catch(() => {});
+  data = await api("/api/cash/today");
+  history = POS.is() ? await api("/api/cash/history?limit=14").catch(() => []) : [];
+  exp = POS.is() ? await api("/api/expenses?from=" + daysAgo(data.date, 30) + "&to=" + data.date).catch(() => null) : null;   // Step 157
+  bills = POS.is() ? await api("/api/bills").catch(() => null) : null;   // Step 158
+  draw();
+}
+
+const daysAgo = (iso, n) => { const [y,m,d] = iso.split("-").map(Number), t = new Date(y, m-1, d - n); return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,"0")}-${String(t.getDate()).padStart(2,"0")}`; };
+
+// Step 157: manager only. Bills paid from outside the drawer (bank, Easypaisa, owner's pocket). The drawer's cash is not changed.
+function expensesHtml(){
+  if(!exp) return "";
+  const opts = (list, ph) => `<option value="">${ph}</option>` + list.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+  const methods = Object.entries(exp.methods || {}).map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join("");
+  return `<div class="card"><h2>Expenses outside the drawer</h2><div class="muted">Rent, salary by bank, electricity bill... paid without drawer cash. Counted in Reports, the drawer is not changed.</div>
+    <div class="two"><div><label for="xAmt">Amount (Rs)</label><input id="xAmt" type="number" min="0" inputmode="decimal"></div>
+    <div><label for="xDate">Date</label><input id="xDate" type="date" value="${esc(data.date)}" max="${esc(data.date)}"></div></div>
+    <div class="two"><div><label for="xCat">What is it for?</label><select id="xCat">${opts(exp.categories || [], "Choose…")}</select></div>
+    <div><label for="xHow">Paid by</label><select id="xHow"><option value="">Choose…</option>${methods}</select></div></div>
+    <label for="xWhy">Reason</label><input id="xWhy" maxlength="80" placeholder="Shop rent October, electricity bill…">
+    <button class="ghost" id="doExpense" style="width:100%;margin-top:10px">Add expense</button>
+    ${exp.rows.length ? `<div style="margin-top:10px" class="muted">Last 30 days: ${money(exp.total)}</div>` + exp.rows.slice(0, 15).map(x => `<div class="line"><span><b>${esc(x.category)}</b>: ${esc(x.reason)} <span class="muted">${nice(x.date)} · ${esc((exp.methods || {})[x.method] || x.method)}</span></span><span><b>${money(x.amount)}</b> <button class="ghost" data-xdel="${x.id}" style="padding:3px 8px" aria-label="Delete">✕</button></span></div>`).join("") : ""}</div>`;
+}
+
+// Step 158: manager only. Bills that come every month. Pay writes an ordinary expense (Step 157) for today; deleting that expense makes the bill unpaid again.
+function billsHtml(){
+  if(!bills) return "";
+  const opts = (list, ph) => `<option value="">${ph}</option>` + list.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+  const methods = Object.entries(bills.methods || {}).map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join("");
+  const label = b => b.status === "paid" ? `<span class="badge in">Paid ${nice(b.paid_on)}</span>` : b.status === "late" ? `<span class="badge out">${b.days} day${b.days === 1 ? "" : "s"} late</span>` : b.status === "due" ? `<span class="badge out">Due today</span>` : `<span class="muted">in ${b.days} day${b.days === 1 ? "" : "s"}</span>`;
+  const rows = bills.rows.map(b => `<div class="line"><span><b>${esc(b.name)}${b.earlier ? " " + esc(b.monthLabel) : ""}</b> ${label(b)}<br><span class="muted">${money(b.status === "paid" ? b.paid_amount : b.amount)} · due ${nice(b.due_date)} · ${esc(b.category)}</span></span>
+    <span style="white-space:nowrap">${b.status === "paid" ? "" : `<button class="ghost" data-bpay="${b.id}" data-bmonth="${esc(b.month || "")}" style="padding:6px 10px">Pay</button> `}${b.earlier ? "" : `<button class="ghost" data-bedit="${b.id}" style="padding:6px 8px" aria-label="Change amount">✎</button> <button class="ghost" data-bdel="${b.id}" style="padding:6px 8px" aria-label="Remove">✕</button>`}</span></div>`).join("");
+  return `<div class="card"><h2>Monthly bills · ${esc(bills.monthLabel)}</h2><div class="muted">Rent, electricity, salary... Write each bill once. Pay saves it as an expense (not from the drawer) so Reports count it. Nothing is paid by itself.</div>
+    ${bills.rows.length ? `<div class="muted" style="margin-top:6px">Still to pay: <b>${money(bills.unpaidTotal)}</b>${bills.lateCount ? ` · <span class="bad">${bills.lateCount} late</span>` : ""}${bills.earlierCount ? ` · <span class="bad">${bills.earlierCount} from earlier months (${money(bills.earlierTotal)})</span>` : ""}</div>${rows}` : `<div class="empty">No monthly bills yet</div>`}
+    <details style="margin-top:10px"><summary><b>Add a monthly bill</b></summary>
+    <label for="bName">Name</label><input id="bName" maxlength="50" placeholder="Shop rent">
+    <div class="two"><div><label for="bAmt">Usual amount (Rs)</label><input id="bAmt" type="number" min="0" inputmode="decimal"></div>
+    <div><label for="bDay">Due day of month (1-31)</label><input id="bDay" type="number" min="1" max="31" inputmode="numeric"></div></div>
+    <div class="two"><div><label for="bCat">What is it for?</label><select id="bCat">${opts(bills.categories || [], "Choose…")}</select></div>
+    <div><label for="bHow">Usually paid by</label><select id="bHow"><option value="">Choose…</option>${methods}</select></div></div>
+    <button class="ghost" id="doBill" style="width:100%;margin-top:10px">Save bill</button></details></div>`;
+}
+
+function movesHtml(){
+  return data.moves.length ? data.moves.map(m => `<div class="line"><span><span class="badge ${m.kind}">${m.kind === "in" ? "In" : "Out"}</span> ${m.category ? `<b>${esc(m.category)}</b>: ` : ""}${esc(m.reason)} <span class="muted">${time(m.at)} · ${esc(m.staff || "")}</span></span><b>${money(m.amount)}</b></div>`).join("")
+    : `<div class="empty">No cash in or out yet</div>`;
+}
+
+function draw(){
+  const row = data.row, f = data.figures, mgr = POS.is();
+  let h = `<div class="muted" style="margin:2px 2px 10px">${nice(data.date)}</div>`;
+
+  if(!row){
+    h += `<div class="card"><h2>Start the day</h2><div class="muted">Count the cash in the drawer and enter it. This is the money you start with.</div>
+      <label for="open">Opening cash (Rs)</label><input id="open" type="number" min="0" inputmode="decimal" placeholder="0">
+      <button class="primary" id="doOpen">Open the day</button></div>`;
+  } else if(!row.closed){
+    h += `<div class="card"><h2>Day is open</h2><div class="muted">Opened by ${esc(row.opened_by || "")} at ${time(row.opened_at)} with ${money(row.opening_cash)}</div></div>`;
+    if(mgr && f) h += `<div class="card"><h2>Cash that should be in the drawer</h2>
+      <div class="line"><span>Opening cash</span><span>${money(row.opening_cash)}</span></div>
+      <div class="line"><span>Cash sales</span><span>${money(f.cashSales)}</span></div>
+      <div class="line"><span>Cash in</span><span>${money(f.cashIn)}</span></div>
+      <div class="line"><span>Cash out (expenses)</span><span>− ${money(f.cashOut)}</span></div>
+      ${f.cashRefunds > 0 ? `<div class="line"><span>Cash refunds</span><span>− ${money(f.cashRefunds)}</span></div>` : ""}
+      <div class="line total"><span>Should be</span><span>${money(f.expected)}</span></div>
+      ${f.other.length ? `<div class="muted" style="margin-top:6px">Not cash (not in the drawer): ${f.other.map(o => esc(o.method) + " " + money(o.amount)).join(", ")}</div>` : ""}</div>`;
+    h += `<div class="card"><h2>Cash in / out today</h2>${movesHtml()}
+      <div class="two"><div><label for="kind">Type</label><select id="kind"><option value="out">Cash out (expense)</option><option value="in">Cash in</option></select></div>
+      <div><label for="amt">Amount (Rs)</label><input id="amt" type="number" min="0" inputmode="decimal"></div></div>
+      <div id="catBox"><label for="cat">What is it for?</label><select id="cat"><option value="">Choose…</option>${(data.categories || []).map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("")}</select></div>
+      <label for="why">Reason</label><input id="why" maxlength="80" placeholder="Gas cylinder, rider fuel, vegetables…">
+      <button class="ghost" id="doMove" style="width:100%;margin-top:10px">Add</button></div>
+      <div class="card"><h2>Close the day</h2><div class="muted">Count all the cash in the drawer now and enter it.${mgr ? "" : " The system compares it with what the sales say."}</div>
+      <label for="counted">Cash counted (Rs)</label><input id="counted" type="number" min="0" inputmode="decimal">
+      <label for="note">Note (optional)</label><input id="note" maxlength="200" placeholder="Anything to remember">
+      <button class="primary" id="doClose">Close the day</button></div>`;
+  } else {
+    const d = row.difference, cls = d === 0 ? "ok" : "bad";
+    h += `<div class="card result"><div class="muted">Day closed by ${esc(row.closed_by || "")} at ${time(row.closed_at)}</div>
+      <b class="${cls}">${d === 0 ? "Cash matches" : d < 0 ? "Short by " + money(-d) : "Extra " + money(d)}</b>
+      <div class="muted">Should be ${money(row.expected_cash)} · Counted ${money(row.counted_cash)}</div>${row.note ? `<div class="muted">Note: ${esc(row.note)}</div>` : ""}</div>`;
+    h += `<a class="ghost" id="doShare" href="https://wa.me/?text=${encodeURIComponent(summaryText())}" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;color:inherit;margin-bottom:12px">Send day summary on WhatsApp</a>`;
+    if(f) h += `<div class="card"><h2>Today's cash</h2>
+      <div class="line"><span>Opening cash</span><span>${money(row.opening_cash)}</span></div>
+      <div class="line"><span>Cash sales</span><span>${money(f.cashSales)}</span></div>
+      <div class="line"><span>Cash in</span><span>${money(f.cashIn)}</span></div>
+      <div class="line"><span>Cash out</span><span>− ${money(f.cashOut)}</span></div></div>`;
+    h += `<div class="card"><h2>Cash in / out today</h2>${movesHtml()}</div>`;
+    h += `<div style="display:flex;gap:8px;margin-bottom:12px"><button class="primary" style="flex:1;margin:0" data-z="${esc(data.date)}" data-zp="1">Print Z report</button><button class="ghost" style="flex:1" data-z="${esc(data.date)}">View Z report</button></div>`;   // Step 246
+    if(mgr) h += `<button class="ghost" id="doReopen" style="width:100%;margin-bottom:12px">Reopen today (manager)</button>`;
+  }
+  if(mgr && row && !row.closed) h += `<div style="display:flex;gap:8px;margin-bottom:12px"><button class="ghost" style="flex:1" data-z="${esc(data.date)}">X report (so far today)</button><button class="ghost" style="flex:1" data-z="${esc(data.date)}" data-zp="1">Print X report</button></div>`;   // Step 246
+
+  if(mgr) h += billsHtml() + expensesHtml();
+  if(mgr && history.length) h += `<div class="card"><h2>Previous days</h2>${history.map(x => {
+    const d = x.difference;
+    return `<div class="line"><span>${nice(x.date)} <span class="muted">${x.closed ? "closed by " + esc(x.closed_by || "") : "not closed"}</span> <button class="ghost" data-z="${esc(x.date)}" style="padding:2px 8px;font-size:13px">${x.closed ? "Z" : "X"}</button></span><b class="${!x.closed ? "" : d === 0 ? "ok" : "bad"}">${!x.closed ? "—" : d === 0 ? "OK" : (d < 0 ? "−" : "+") + money(Math.abs(d))}</b></div>`;
+  }).join("")}</div>`;
+
+  $("app").innerHTML = h;
+  bind();
+}
+
+function bind(){
+  if($("kind")){ const sync = () => { $("catBox").style.display = $("kind").value === "out" ? "" : "none"; }; $("kind").onchange = sync; sync(); }   // Step 156: category only for cash out
+  const on = (id, fn) => { const el = $(id); if(el) el.onclick = fn; };
+  on("doOpen", async () => {
+    try{ await api("/api/cash/open", "POST", { opening_cash: $("open").value }); toast("Day opened"); load(); } catch(e){ toast(e.message, true); }
+  });
+  on("doMove", async () => {
+    try{ await api("/api/cash/move", "POST", { kind: $("kind").value, amount: Number($("amt").value), category: $("cat").value, reason: $("why").value }); toast("Saved"); load(); } catch(e){ toast(e.message, true); }
+  });
+  on("doBill", async () => {
+    try{ await api("/api/bills", "POST", { name: $("bName").value, amount: Number($("bAmt").value), due_day: Number($("bDay").value), category: $("bCat").value, method: $("bHow").value }); toast("Bill saved"); load(); } catch(e){ toast(e.message, true); }
+  });
+  const bill = (id, month) => (bills && bills.rows.find(b => String(b.id) === String(id) && (!month || b.month === month))) || (bills && bills.rows.find(b => String(b.id) === String(id) && !b.earlier)) || null;
+  document.querySelectorAll("[data-bpay]").forEach(b => b.onclick = async () => {
+    const x = bill(b.dataset.bpay, b.dataset.bmonth); if(!x) return;
+    const v = prompt(`Pay ${x.name} (${x.monthLabel || bills.monthLabel}). Amount (Rs):`, x.amount); if(v === null) return;
+    try{ await api("/api/bills/" + x.id + "/pay", "POST", { amount: Number(v), month: x.month }); toast("Paid and saved as an expense"); load(); } catch(e){ toast(e.message, true); }
+  });
+  document.querySelectorAll("[data-bedit]").forEach(b => b.onclick = async () => {
+    const x = bill(b.dataset.bedit); if(!x) return;
+    const v = prompt(`Usual amount of ${x.name} (Rs):`, x.amount); if(v === null) return;
+    try{ await api("/api/bills/" + x.id, "PUT", { amount: Number(v) }); toast("Saved"); load(); } catch(e){ toast(e.message, true); }
+  });
+  document.querySelectorAll("[data-bdel]").forEach(b => b.onclick = async () => {
+    const x = bill(b.dataset.bdel); if(!x) return;
+    if(!confirm(`Stop the monthly reminder for ${x.name}? Payments already saved stay in Reports.`)) return;
+    try{ await api("/api/bills/" + x.id, "DELETE"); toast("Removed"); load(); } catch(e){ toast(e.message, true); }
+  });
+  on("doExpense", async () => {
+    try{ await api("/api/expenses", "POST", { amount: Number($("xAmt").value), date: $("xDate").value, category: $("xCat").value, method: $("xHow").value, reason: $("xWhy").value }); toast("Expense saved"); load(); } catch(e){ toast(e.message, true); }
+  });
+  document.querySelectorAll("[data-xdel]").forEach(b => b.onclick = async () => {
+    if(!confirm("Delete this expense?")) return;
+    try{ await api("/api/expenses/" + b.dataset.xdel, "DELETE"); toast("Deleted"); load(); } catch(e){ toast(e.message, true); }
+  });
+  on("doClose", async () => {
+    const body = { counted_cash: $("counted").value, note: $("note").value };
+    try{ await send(body); }
+    catch(e){
+      if(e.status === 409 && confirm(e.message)){ try{ await send({ ...body, force:true }); } catch(e2){ toast(e2.message, true); } }
+      else if(e.status !== 409) toast(e.message, true);
+    }
+  });
+  on("doReopen", async () => {
+    if(!confirm("Reopen today so cash can be changed and closed again?")) return;
+    try{ await api("/api/cash/reopen", "POST", {}); toast("Reopened"); load(); } catch(e){ toast(e.message, true); }
+  });
+}
+async function send(body){ await api("/api/cash/close", "POST", body); toast("Day closed"); await load(); }
+
+POS.ready.then(() => {
+  if(!POS.is("cashier")){ location.replace(POS.user() && POS.user().role === "kitchen" ? "/kitchen.html" : "/cashier.html"); return; }
+  load().catch(e => toast(e.message, true));
+});
+// Step 246: Z report (closed day) / X report (open day): view on screen, print on the bill printer, or the browser's print
+function zHtml(z){
+  const rs = n => money(n), row = (a, b, bold) => `<div class="line"${bold ? ' style="font-weight:700"' : ""}><span>${a}</span><span>${b}</span></div>`, s = z.sales;
+  let h = `<h2 style="margin:0">${z.kind === "Z" ? "Z report · Z #" + z.zNo : "X report (day still open)"}</h2><div class="muted">${esc(nice(z.date))}</div>`;
+  h += `<h3>Sales</h3>` + row("Orders", s.orders) + row("Items total", rs(s.gross)) + (s.discount ? row(`Discounts (${s.discountOrders})`, "− " + rs(s.discount)) : "") + (s.deliveryFees ? row("Delivery charges", rs(s.deliveryFees)) : "")
+    + row("Sales", rs(s.sales), 1) + (s.refunds.amount ? row(`Refunds (${s.refunds.count})`, "− " + rs(s.refunds.amount)) : "") + row("Net sales", rs(s.netSales)) + row("Average order", rs(s.avgOrder))
+    + (s.cancelled.orders ? row(`Cancelled (${s.cancelled.orders})`, rs(s.cancelled.value)) : "") + (s.unpaid ? row(`Not paid yet (${s.unpaidOrders.map(u => "#" + u.no).join(", ")})`, rs(s.unpaid)) : "");
+  h += `<h3>Money received</h3>` + z.byMethod.map(m => row(esc(m.method), rs(m.amount))).join("") + row("Total", rs(z.received), 1);
+  if(z.byType.length) h += `<h3>By type</h3>` + z.byType.map(t => row(`${esc(t.type)} (${t.orders})`, rs(t.sales))).join("");
+  const w = z.drawer;
+  if(w){
+    h += `<h3>Cash drawer</h3>` + row("Opening cash" + (w.openedBy ? " · " + esc(w.openedBy) : ""), rs(w.opening)) + row("+ Cash sales", rs(w.cashSales)) + (w.cashIn ? row("+ Cash in", rs(w.cashIn)) : "") + (w.cashOut ? row("− Cash out", rs(w.cashOut)) : "") + (w.cashRefunds ? row("− Cash refunds", rs(w.cashRefunds)) : "") + row("Should be in drawer", rs(w.expected), 1);
+    if(w.counted !== null) h += row("Counted", rs(w.counted)) + `<div class="line" style="font-weight:700"><span>${w.difference < 0 ? "Short" : w.difference > 0 ? "Extra" : "Difference"}</span><span class="${w.difference === 0 ? "ok" : "bad"}">${rs(Math.abs(w.difference))}</span></div>` + (w.closedBy ? `<div class="muted">Closed by ${esc(w.closedBy)} at ${time(w.closedAt)}${w.note ? " · " + esc(w.note) : ""}</div>` : "");
+    const outs = w.moves.filter(m => m.kind === "out"); if(outs.length) h += `<div class="muted" style="margin-top:6px">Cash out:</div>` + outs.map(m => row(esc((m.category ? m.category + ": " : "") + m.reason), rs(m.amount))).join("");
+  } else h += `<div class="muted" style="margin-top:8px">Cash drawer was not opened this day.</div>`;
+  if(z.expensesOutside.total) h += `<h3>Paid outside the drawer</h3>` + z.expensesOutside.rows.map(e => row(esc(e.category + ": " + e.reason), rs(e.amount))).join("");
+  if(z.byStaff.length) h += `<h3>By staff</h3>` + z.byStaff.map(x => row(`${esc(x.staff)} (${x.orders})`, rs(x.sales))).join("");
+  if(z.riders.notHandedIn.length || z.riders.delivered.length) h += `<h3>Riders</h3>` + z.riders.delivered.map(x => row(esc(x.rider) + " deliveries", x.deliveries)).join("") + z.riders.notHandedIn.map(x => `<div class="line bad" style="font-weight:700"><span>${esc(x.rider)} NOT handed in (${x.orders})</span><span>${rs(x.due)}</span></div>`).join("");
+  if(z.items.length) h += `<h3>Items</h3>` + z.items.map(i => row(`${i.qty} × ${esc(i.name)}`, rs(i.sales))).join("");
+  if(z.openOrders) h += `<div class="bad" style="margin-top:8px">${z.openOrders} order(s) were still open.</div>`;
+  return h;
+}
+let zNow = null;
+document.addEventListener("click", async ev => {
+  const b = ev.target.closest("[data-z]"); if(!b) return;
+  const date = b.dataset.z;
+  if(b.dataset.zp){
+    try{ const r = await api("/api/cash/zreport/print", "POST", { date }); toast((r.kind === "Z" ? "Z" : "X") + " report sent to the bill printer"); }
+    catch(e){ toast(e.message + " (use View > Print instead)", true); }
+    return;
+  }
+  try{ zNow = await api("/api/cash/zreport?date=" + encodeURIComponent(date)); $("zBody").innerHTML = zHtml(zNow); zDlg.showModal(); }catch(e){ toast(e.message, true); }
+});
+function zPrint(){
+  if(!zNow) return;
+  const f = document.createElement("iframe"); f.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0"; document.body.appendChild(f);
+  f.contentDocument.write(`<html><head><title>${zNow.kind} report ${esc(zNow.date)}</title><style>body{font-family:monospace;width:300px;margin:0 auto;font-size:13px}.line{display:flex;justify-content:space-between;gap:8px}.muted{color:#555}h2,h3{margin:8px 0 2px}</style></head><body>${zHtml(zNow)}<p>Signature: ______________</p></body></html>`);
+  f.contentDocument.close(); f.contentWindow.focus(); f.contentWindow.print(); setTimeout(() => f.remove(), 2000);
+}
+</script>
+<dialog id="zDlg" style="max-width:520px;width:94vw"><div id="zBody" style="max-height:70vh;overflow:auto"></div>
+  <div style="display:flex;gap:8px;margin-top:10px"><button class="ghost" style="flex:1" onclick="zPrint()">Print (this device)</button><button class="primary" style="flex:1;margin:0" onclick="zDlg.close()">Close</button></div></dialog>
+</body>
+</html>

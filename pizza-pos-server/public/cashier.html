@@ -1,0 +1,1397 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#2b2420">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<title>Cashier</title>
+<style>
+  :root{--bg:#f4efe8;--panel:#fffaf3;--ink:#2b2420;--muted:#7d7066;--line:#e0d6ca;--accent:#c93c26;--ok:#2f8f4e;--warn:#d98a14}
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{background:var(--bg);color:var(--ink);font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif;display:flex;flex-direction:column}
+  button{font:inherit;cursor:pointer}
+  button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #1b6fd1;outline-offset:1px}
+  header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--ink);color:#fff}
+  header h1{margin:0;font-size:19px}
+  .dot{width:11px;height:11px;border-radius:50%;background:#e5472f}.dot.on{background:#4fae6a}
+  header a{color:#fff;font-size:14px}
+  .wrap{flex:1;display:grid;grid-template-columns:1.5fr 1fr;gap:12px;padding:12px;min-height:0}
+  .box{background:var(--panel);border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;min-height:0}
+  /* menu */
+  .cats{display:flex;gap:8px;padding:10px;overflow-x:auto;border-bottom:1px solid var(--line)}
+  .cat{border:1px solid var(--line);background:#fff;border-radius:20px;padding:9px 16px;font-weight:600;white-space:nowrap}
+  .cat.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .search{margin:10px 10px 0;padding:11px;border:1px solid var(--line);border-radius:8px;font:inherit}
+  .grid{flex:1;overflow-y:auto;padding:10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;align-content:start}
+  .item{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;text-align:left;min-height:84px;display:flex;flex-direction:column;justify-content:space-between}
+  .item:active{background:#fdeee9}
+  .item.out{background:#f6e4e0;border-color:#d9a79e}.item.out small.oos{color:#a3271a;font-weight:700}
+  .item b{font-size:17px}.item small{color:var(--muted)}
+  /* right side */
+  .tabs{display:flex;border-bottom:1px solid var(--line)}
+  .tab{flex:1;padding:12px;background:none;border:0;font-weight:700;color:var(--muted);border-bottom:3px solid transparent}
+  .tab.on{color:var(--ink);border-bottom-color:var(--accent)}
+  .pane{flex:1;display:none;flex-direction:column;min-height:0}.pane.on{display:flex}
+  .pills{display:flex;gap:6px;padding:10px}
+  .pill{flex:1;padding:10px 4px;border:1px solid var(--line);background:#fff;border-radius:8px;font-weight:600}
+  .pill.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .ofil{display:flex;gap:6px;margin:6px 10px 2px}
+  .ofil button{flex:1;min-width:0;padding:7px 2px;border:1px solid var(--line);background:#fff;border-radius:8px;font-size:12px;font-weight:600}
+  .ofil button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .wait{font-size:12px;font-weight:600;margin-left:6px;color:var(--muted)}
+  .wait.late{color:#b3261e}
+  .ofil .fc{display:inline-block;min-width:18px;padding:0 5px;margin-left:2px;border-radius:9px;background:#eee;color:#333;font-size:12px;line-height:18px}
+  .ofil button.on .fc{background:#fff;color:var(--accent)}
+  .fields{display:grid;gap:6px;padding:0 10px 8px}
+  .fields input,.fields textarea{padding:9px;border:1px solid var(--line);border-radius:8px;font:inherit;width:100%}
+  .cart{flex:1;overflow-y:auto;padding:0 10px}
+  .line{border-top:1px solid var(--line);padding:9px 0}
+  .line .r1{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+  .qty{display:flex;align-items:center;gap:8px;margin-top:6px}
+  .qty button{width:38px;height:38px;border-radius:8px;border:1px solid var(--line);background:#fff;font-size:20px;font-weight:700}
+  .qty input{flex:1;padding:8px;border:1px solid var(--line);border-radius:8px;font:inherit;min-width:0}
+  .empty{color:var(--muted);text-align:center;padding:26px 10px}
+  .totals{border-top:1px solid var(--line);padding:10px}
+  .totals .row{display:flex;justify-content:space-between;align-items:center;margin:3px 0}
+  .totals .big{font-size:24px;font-weight:800}
+  .totals input{width:100px;padding:7px;border:1px solid var(--line);border-radius:8px;text-align:right;font:inherit}
+  .primary{width:100%;margin-top:8px;padding:15px;border:0;border-radius:10px;background:var(--accent);color:#fff;font-size:18px;font-weight:800}
+  .primary:disabled{background:#cdb8b2}
+  .ghost{padding:9px 12px;border:1px solid var(--line);background:#fff;border-radius:8px;font-weight:600}
+  /* orders list */
+  .olist{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:10px}
+  .ord{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px}
+  .ord .h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .ord .no{font-size:22px;font-weight:800}
+  .badge{font-size:13px;font-weight:700;border-radius:12px;padding:2px 10px;background:#eee}
+  .badge.new{background:#fbd9d2;color:#9a2514}.badge.preparing{background:#fde7bd;color:#8a5600}
+  .badge.ready{background:#cdeed8;color:#1c6a37}.badge.completed{background:#e4e4e4}.badge.cancelled{background:#e4e4e4;color:#888}
+  .ord .it{font-size:14px;color:var(--muted);margin:6px 0}
+  /* Step 114: full order detail in the list (one line per item with its price, notes, customer, discount / delivery) */
+  .ord .dt{margin:6px 0;font-size:15px}
+  .ord .dt .ln{display:flex;justify-content:space-between;gap:10px;padding:2px 0}
+  .ord .dt .ln span:last-child{white-space:nowrap}
+  .ord .dt .nt{font-size:13px;color:var(--muted);margin:0 0 2px 14px}
+  .ord .dt .sm{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);padding:1px 0}
+  .ord .dt .who{font-size:13px;color:var(--muted);margin-top:4px;border-top:1px dashed var(--line);padding-top:4px}
+  .ord .acts{display:flex;gap:6px;flex-wrap:wrap}
+  .ord .acts button{flex:1;padding:10px 6px;border-radius:8px;border:1px solid var(--line);background:#fff;font-weight:700}
+  .ord .acts .pay{background:var(--ok);color:#fff;border-color:var(--ok)}
+  .due{color:var(--accent);font-weight:700}
+  .editbar{display:none;align-items:center;justify-content:space-between;gap:8px;margin:10px 10px 0;padding:10px 12px;border-radius:10px;background:#fff1c9;border:1px solid #e3b93c;font-weight:700}
+  .editbar.on{display:flex}
+  .editbar button{padding:7px 12px}
+  .tag{font-size:12px;font-weight:700;border-radius:10px;padding:1px 8px;background:#e8e1f5;color:#4a2d8a;margin-left:4px}
+  .ord .acts .refund{background:#fff;color:#a3271a;border-color:#a3271a}
+  .payrow{display:grid;grid-template-columns:1fr 1.3fr auto;gap:6px;align-items:center}
+  .payrow button{width:38px;height:42px;border:1px solid var(--line);background:#fff;border-radius:8px;font-size:18px}
+  .linebad{color:#a3271a;font-weight:700}
+  .qn{width:38px;height:38px;border-radius:8px;border:1px solid var(--line);background:#fff;font-size:17px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{padding:10px 14px;border-radius:20px;border:1px solid var(--line);background:#fff;font-weight:600;font-size:16px}
+  .item small.ur{display:block;font-size:15px;color:var(--ink)}
+  .olist label{font-size:14px;color:var(--muted);padding:0 2px}
+  /* dialogs */
+  dialog{border:0;border-radius:14px;padding:18px;width:min(92vw,380px)}
+  dialog::backdrop{background:rgba(0,0,0,.5)}
+  dialog h3{margin:0 0 10px}
+  dialog .opts{display:grid;gap:8px}
+  dialog .opts button{padding:14px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:17px;font-weight:700;display:flex;justify-content:space-between}
+  dialog input,dialog select{width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;font:inherit;margin:6px 0}
+
+  .cartbar{display:none;position:fixed;left:10px;right:10px;bottom:10px;z-index:8;background:var(--accent);color:#fff;border:0;border-radius:12px;padding:15px 18px;font-size:17px;font-weight:800;justify-content:space-between;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+  @media(max-width:850px){.cartbar.show{display:flex}.grid{padding-bottom:70px}}
+  .toast{position:fixed;left:50%;top:10px;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);background:var(--ink);color:#fff;padding:14px 18px;border-radius:10px;display:none;z-index:50;font-size:16px;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,.35)}
+  .toast.err{background:#a3271a}
+  @media(max-width:850px){.wrap{grid-template-columns:1fr;overflow-y:auto}.box{min-height:420px}}
+  /* Step 127b: on a phone the order lines (#cart) were squeezed into a thin strip and the items could not be seen; now the list grows to fit and the whole page scrolls. */
+  @media(max-width:850px){.cart{flex:none;overflow:visible;min-height:60px}}
+  /* Step 91: on a phone the header links used to sit in one long row, which made the whole page wider than the screen. Now they wrap onto several lines. */
+  @media(max-width:850px){
+    html,body{max-width:100%;overflow-x:hidden}
+    header{flex-wrap:wrap;row-gap:8px;column-gap:12px;padding:8px 12px}
+    header>*{margin-left:0 !important}
+    header h1{flex:1 0 auto}
+    .wrap>*{min-width:0}
+  }
+</style>
+</head>
+<body>
+<header><span class="dot" id="dot"></span><h1><span id="hdrTitle">Cashier</span><small id="hdrShop" style="font-size:13px;font-weight:600;opacity:.8;margin-left:8px;white-space:nowrap"></small></h1><a href="/menu.html" id="lnkMenu" style="margin-left:auto">Menu</a><a href="/reports.html" id="lnkReports" style="margin-left:12px">Reports</a><a href="/tables.html" id="lnkTables" style="margin-left:12px">Tables</a><a href="/reservations.html" id="lnkRes" style="margin-left:12px">Bookings</a><a href="/customers.html" id="lnkCust" style="margin-left:12px">Customers</a><a href="/stock.html" id="lnkStock" style="margin-left:12px">Stock<span id="stockBadge" style="display:none;background:#e5472f;color:#fff;border-radius:10px;padding:0 7px;margin-left:5px;font-size:12px;font-weight:700"></span></a><a href="/delivery.html" id="lnkDelivery" style="margin-left:12px">Delivery</a><a href="/cash.html" id="lnkCash" style="margin-left:12px">Cash</a><a href="/staff.html" id="lnkStaff" style="margin-left:12px">Staff</a><a href="/kitchen.html" target="_blank" style="margin-left:12px">Kitchen</a><button class="ghost" id="lateBtn" title="Beep when an order becomes late" style="margin-left:8px;background:transparent;color:#fff;border-color:#6d625a">Late alert: Off</button><button class="ghost" id="snoozeBtn" title="Silence the late beeps for a while" style="display:none;margin-left:6px;background:transparent;color:#fff;border-color:#6d625a">Snooze 30m</button><button class="ghost" id="testBtn" title="Play a sample late alert (beep, vibrate, message)" style="display:none;margin-left:6px;background:transparent;color:#fff;border-color:#6d625a">Test</button><select id="lateLevel" title="When an order counts as late (this device only)" style="display:none;margin-left:4px;padding:6px 4px;border-radius:8px;background:transparent;color:#fff;border:1px solid #6d625a"><option value="strict" style="color:#000">Late: 20/15m</option><option value="normal" style="color:#000" selected>Late: 30/20m</option><option value="relaxed" style="color:#000">Late: 45/30m</option></select><select id="snoozeLen" title="How long Snooze lasts" style="display:none;margin-left:4px;padding:6px 4px;border-radius:8px;background:transparent;color:#fff;border:1px solid #6d625a"><option value="15" style="color:#000">15 min</option><option value="30" style="color:#000" selected>30 min</option><option value="60" style="color:#000">60 min</option></select><button class="ghost" id="prBtn" style="margin-left:8px;background:transparent;color:#fff;border-color:#6d625a">Printers</button><button class="ghost" id="bkBtn" style="margin-left:6px;background:transparent;color:#fff;border-color:#6d625a">Backup</button></header>
+
+<div class="wrap">
+  <div class="box">
+    <div class="cats" id="cats"></div>
+    <input class="search" id="search" placeholder="Search item" aria-label="Search item">
+    <div class="grid" id="grid"></div>
+  </div>
+
+  <div class="box">
+    <div class="tabs">
+      <button class="tab on" data-pane="p-new">New order</button>
+      <button class="tab" data-pane="p-orders">Today's orders <span id="open-count"></span><span class="wait late" id="late-count"></span></button>
+    </div>
+
+    <div class="pane on" id="p-new">
+      <div class="editbar" id="editBar"><span id="editTxt"></span><button class="ghost" id="editCancel">Cancel edit</button></div>
+      <div class="pills" id="types">
+        <button class="pill on" data-t="dine-in">Dine-in</button>
+        <button class="pill" data-t="takeaway">Takeaway</button>
+        <button class="pill" data-t="delivery">Delivery</button>
+      </div>
+      <div class="fields" id="fields"></div>
+      <div id="cnote"></div>
+      <div id="usual"></div>
+      <div id="loyal" style="font-size:14px;margin:4px 0"></div>
+      <div class="cart" id="cart"></div>
+      <div class="totals">
+        <div class="row"><span>Subtotal</span><span id="sub">0</span></div>
+        <div class="row" id="discRow"><span id="discLabel">Discount</span><input id="disc" type="number" min="0" inputmode="decimal" value="0" aria-label="Discount"></div>
+        <div class="row" id="discWhyRow"><span>Reason</span><input id="discWhy" maxlength="60" placeholder="Optional, e.g. Staff, Regular customer" aria-label="Discount reason" style="flex:1"></div>
+        <div class="row" id="zoneRow" style="display:none"><span>Delivery area</span><select id="zone" aria-label="Delivery area"></select></div>
+        <div class="row" id="feeRow" style="display:none"><span>Delivery charge</span><input id="fee" type="number" min="0" inputmode="decimal" value="0" aria-label="Delivery charge"></div>
+        <div class="row"><span>Total</span><span class="big" id="tot">0</span></div>
+        <button class="primary" id="place" disabled>Place order</button>
+        <button class="ghost" id="clear" style="width:100%;margin-top:6px">Clear order</button>
+      </div>
+    </div>
+
+    <div class="pane" id="p-orders">
+      <input class="search" id="osearch" placeholder="Search orders: number, name, phone, table, item" aria-label="Search orders" style="width:calc(100% - 20px)">
+      <div class="ofil" id="ofil"><button data-f="all" class="on">All</button><button data-f="unpaid">Not paid</button><button data-f="kitchen">In kitchen</button><button data-f="ready">Ready</button><button data-f="late">Late</button></div>
+      <div style="margin:0 10px 6px"><button class="ghost" id="dtBtn" style="font-size:13px;padding:5px 10px"></button></div>
+      <div id="osum" style="display:none;margin:4px 2px 8px;font-size:14px;font-weight:600;color:#b3261e"></div><div class="olist" id="olist"></div>
+    </div>
+  </div>
+</div>
+
+<dialog id="trackDlg"><h3 id="trTitle"></h3><div id="trBody" style="max-height:60vh;overflow:auto"></div><div id="trWa" style="margin-top:8px"></div>
+  <button class="ghost" style="width:100%;margin-top:10px" onclick="trackDlg.close()">Close</button></dialog>
+<dialog id="halfDlg"><h3>Half &amp; Half</h3><div id="halfBody"></div>
+  <div style="display:flex;gap:8px;margin-top:10px"><button class="ghost" style="flex:1" onclick="halfDlg.close()">Cancel</button><button class="primary" id="halfAdd" style="flex:1;margin:0;padding:12px" disabled>Next</button></div></dialog>
+<dialog id="dealDlg"><h3 id="dealTitle"></h3><div id="dealSlots"></div>
+  <div style="display:flex;gap:8px;margin-top:10px"><button class="ghost" style="flex:1" onclick="dealDlg.close()">Cancel</button><button class="primary" id="dealAdd" style="flex:1;margin:0;padding:12px" disabled>Add deal</button></div></dialog>
+<dialog id="extDlg"><h3 id="extTitle"></h3><div id="extHint" style="margin:-4px 0 8px;color:#7d7066;font-size:14px">Extras / toppings (tap to choose, tap again to remove)</div><div id="extOpts"></div>
+  <div style="display:flex;gap:8px;margin-top:10px"><button class="ghost" id="extCancel" style="flex:0 0 auto">Cancel</button><button class="ghost" id="extNone" style="flex:1">No extras</button><button class="primary" id="extAdd" style="flex:1;margin:0;padding:12px">Add</button></div></dialog>
+<dialog id="sizeDlg"><h3 id="sizeTitle"></h3><div class="opts" id="sizeOpts"></div><button class="ghost" style="width:100%;margin-top:10px" onclick="sizeDlg.close()">Cancel</button></dialog>
+
+<dialog id="placedDlg">
+  <h3 id="plTitle"></h3>
+  <div id="plBody" class="ord" style="border:0;padding:0"></div>
+  <div style="display:flex;justify-content:space-between;font-size:20px;font-weight:800;margin:8px 0 12px"><span>Total</span><span id="plTotal"></span></div>
+  <div style="display:flex;gap:8px"><button class="ghost" id="plPrint" style="flex:1">Print bill</button><button class="primary" id="plOk" style="flex:1;margin:0;padding:12px;font-size:17px">OK</button></div>
+</dialog>
+
+<dialog id="prDlg">
+  <h3>Printer settings</h3>
+  <div style="color:var(--muted);font-size:14px">Network (LAN) thermal printers. Leave an IP empty to use the browser print dialog.</div>
+  <label>Kitchen printer IP<input id="pr-kip" placeholder="192.168.1.50" inputmode="decimal"></label>
+  <label>Bill printer IP<input id="pr-rip" placeholder="192.168.1.51" inputmode="decimal"></label>
+  <label>Paper width<select id="pr-w"><option value="42">80 mm (42 characters)</option><option value="32">58 mm (32 characters)</option><option value="48">80 mm small font (48 characters)</option></select></label>
+  <label>Shop name on bill<input id="pr-name"></label>
+  <label>Shop address on bill<input id="pr-addr"></label>
+  <label>Shop phone on bill<input id="pr-phone"></label>
+  <label>Bill footer<input id="pr-foot"></label>
+  <div id="pr-logoBox" style="border:1px solid #e0d6ca;border-radius:10px;padding:8px;margin:6px 0">
+    <b>Shop logo</b> <small style="color:#7d7066">(Step 264: on the bill, the login screen, this header and the customer's track page)</small>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px">
+      <img id="pr-logoImg" alt="" style="max-height:70px;max-width:140px;display:none;background:#fff;border:1px solid #eee;border-radius:6px">
+      <span id="pr-logoNone" style="color:#7d7066;font-size:14px">No logo yet.</span>
+      <label class="ghost" style="cursor:pointer;padding:6px 10px;border:1px solid #ccc;border-radius:8px">Choose picture<input type="file" id="pr-logoFile" accept="image/png,image/jpeg,image/webp" style="display:none"></label>
+      <button type="button" class="ghost" id="pr-logoDel" style="display:none">Remove</button>
+    </div>
+    <div id="pr-logoPrev" style="display:none;margin-top:6px;font-size:13px;color:#7d7066">How it prints (black and white):<br><span id="pr-logoDots"></span></div>
+    <label style="display:block;margin-top:6px"><input type="checkbox" id="pr-logoBill"> Print the logo at the top of the bill</label>
+  </div>
+  <label>Slip style<select id="pr-mode"><option value="text">Printer's own letters (English only, fastest)</option><option value="image">Pictures (Urdu and English). The screen that takes the order sends the slip</option></select></label>
+  <label>Quick notes for the order screen (one per line, Urdu allowed)<textarea id="pr-qn" rows="5" dir="auto" style="width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;font:inherit"></textarea></label>
+  <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="pr-ak" style="width:auto"> Print kitchen slip automatically when order is placed</label>
+  <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="pr-ar" style="width:auto"> Print bill automatically when order is placed</label>
+  <div style="display:flex;gap:6px;margin-top:8px">
+    <button class="ghost" id="pr-tk" style="flex:1">Test kitchen</button>
+    <button class="ghost" id="pr-tr" style="flex:1">Test bill</button>
+  </div>
+  <button class="primary" id="pr-save">Save settings</button>
+  <button class="ghost" style="width:100%;margin-top:6px" onclick="prDlg.close()">Close</button>
+</dialog>
+
+<dialog id="bkDlg">
+  <h3>Daily backup</h3>
+  <div style="color:var(--muted);font-size:14px">A safe copy of all orders and menu is saved every day, even while the shop is working.</div>
+  <label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="bk-on" style="width:auto"> Backup automatically every day</label>
+  <label>Backup time (when the shop is closed)<input id="bk-time" type="time"></label>
+  <label>Keep copies for (days)<input id="bk-keep" type="number" min="1" max="365" inputmode="numeric"></label>
+  <label>Second copy folder (USB drive, optional)<input id="bk-extra" placeholder="E:\pizza-backups"></label>
+  <div id="bk-where" style="font-size:13px;color:var(--muted)"></div>
+  <button class="primary" id="bk-save" style="margin-top:6px">Save settings</button>
+  <button class="ghost" id="bk-now" style="width:100%;margin-top:6px">Backup now</button>
+  <h3 style="margin-top:14px">Saved copies</h3>
+  <div id="bk-list" style="max-height:170px;overflow-y:auto;font-size:14px"></div>
+  <a href="/cloud.html" class="ghost" style="display:block;text-align:center;text-decoration:none;color:inherit;margin-top:8px">Online copy (cloud backup)</a>
+  <button class="ghost" style="width:100%;margin-top:8px" onclick="bkDlg.close()">Close</button>
+</dialog>
+
+<dialog id="qnDlg">
+  <h3 id="qnTitle">Quick notes</h3>
+  <div class="chips" id="qnChips"></div>
+  <button class="ghost" style="width:100%;margin-top:12px" onclick="qnDlg.close()">Close</button>
+</dialog>
+
+<dialog id="payDlg">
+  <h3 id="payTitle">Take payment</h3>
+  <div id="payInfo" style="color:var(--muted)"></div>
+  <div id="payRows" style="display:grid;gap:6px;margin-top:8px"></div>
+  <button class="ghost" id="payAdd" style="width:100%;margin-top:8px">+ Split with another method</button>
+  <button class="ghost" id="splitBtn" style="width:100%;margin-top:6px">Split the bill between people</button>
+  <div id="splitBox" style="display:none;border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:8px">
+    <div style="display:flex;gap:8px"><select id="spMode" aria-label="Split how"><option value="equal">Equally</option><option value="items">By items (each person picks)</option></select>
+      <input id="spN" type="number" min="2" max="12" value="2" style="width:80px" aria-label="Number of people"></div>
+    <div id="spItems" style="display:none;margin-top:6px"></div>
+    <button class="ghost" id="spGo" style="width:100%;margin-top:6px">Work out the shares</button>
+    <div id="spList" style="margin-top:8px"></div>
+  </div>
+  <div id="payChange" style="font-weight:700;margin:8px 0"></div>
+  <button class="primary" id="payOk">Confirm payment</button>
+  <button class="ghost" style="width:100%;margin-top:6px" onclick="payDlg.close()">Cancel</button>
+</dialog>
+
+<dialog id="rfDlg">
+  <h3 id="rfTitle">Refund</h3>
+  <div id="rfInfo" style="color:var(--muted)"></div>
+  <label>Amount to give back<input id="rfAmt" type="number" min="0" inputmode="decimal"></label>
+  <label>Give back as<select id="rfMethod"></select></label>
+  <label id="rfPinRow" style="display:none">Manager PIN (the manager types it to approve)<input id="rfPin" type="password" inputmode="numeric" autocomplete="off" maxlength="12"></label>
+  <label>Reason (required)<input id="rfWhy" maxlength="120" placeholder="Wrong order, cold pizza, customer left…"></label>
+  <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="rfCancel" style="width:auto"> Also cancel this order (give back everything paid)</label>
+  <div id="rfNote" style="font-weight:700;margin:6px 0"></div>
+  <button class="primary" id="rfOk">Confirm refund</button>
+  <button class="ghost" style="width:100%;margin-top:6px" onclick="rfDlg.close()">Close</button>
+</dialog>
+
+<button class="cartbar" id="cartbar"><span id="cb-n"></span><span id="cb-t"></span></button>
+<div class="toast" id="toast"></div>
+
+<script src="/auth.js"></script>
+<script src="/slip.js"></script>
+<script src="/logo-tool.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const money = n => "Rs " + Math.round(n).toLocaleString("en-US");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+let menu = [], category = null, type = "dine-in", cart = [], orders = [], payingId = null, editing = null, payParts = [], refundId = null;
+const form = { table_no:"", customer_name:"", phone:"", address:"", note:"" };
+
+function toast(msg, err){
+  const t = $("toast"); t.textContent = msg; t.className = "toast" + (err ? " err" : "");
+  t.onclick = null; t.style.cursor = ""; t.style.display = "block"; clearTimeout(toast.h); toast.h = setTimeout(()=>t.style.display="none", err ? 7000 : 4000);
+  /* Step 127: the message now sits at the TOP of the screen (it used to hide behind the View order bar at the bottom, on a phone) and stays longer: 4 s, errors 7 s. Tap it to close. */
+  if(!t.dataset.tapClose){ t.dataset.tapClose = "1"; t.addEventListener("click", () => { t.style.display = "none"; }); }
+}
+async function api(url, opts){
+  const r = await fetch(url, opts && { ...opts, headers:{"Content-Type":"application/json"}, body: JSON.stringify(opts.body) });
+  const data = await r.json().catch(()=>({}));
+  if(!r.ok){ const e = new Error(data.error || "Request failed"); e.code = data.code; throw e; }
+  return data;
+}
+// sold-out rule (Step 22): the server refused because the stock is short. A manager may sell anyway; others are told why.
+async function withOverride(send){
+  try{ return await send(false); }
+  catch(err){
+    if(err.code === "stock"){
+      loadStockAlerts();
+      if(POS.is() && confirm(err.message + "\n\nSell anyway? (manager)")) return await send(true);
+    }
+    throw err;
+  }
+}
+
+/* ---------- menu ---------- */
+// Step 240: items in the category "Extras" are toppings: not shown as items, offered after choosing a pizza (Menu editor > extras for)
+const isExtraCat = c => String(c || "").trim().toLowerCase() === "extras";
+let extrasFor = ["pizza"], half = { categories: ["Pizza"], price: "higher" };   // Step 242
+// Step 256: must-choose groups (Crust: Thin / Pan...). Their choices are Extras items, but shown in their own group, not as free extras.
+let optGroups = [];
+const lowc = s => String(s || "").trim().toLowerCase();
+const groupsFor = cat => optGroups.filter(g => g.categories.some(c => lowc(c) === lowc(cat)));
+const isChoice = name => optGroups.some(g => g.choices.some(c => lowc(c) === lowc(name)));
+const extrasList = () => menu.filter(m => isExtraCat(m.category) && !isChoice(m.name));
+const offersExtras = m => !isExtraCat(m.category) && extrasFor.includes(String(m.category || "").trim().toLowerCase()) && extrasList().length > 0;
+function extraPrice(x, size){ const p = x.prices.find(q => q.size === size) || x.prices.find(q => q.size === "Regular"); return p || null; }
+const dealText = ps => { const c = new Map(); ps.forEach(x => { const k = x.name + (x.size && x.size !== "Regular" ? " (" + x.size + ")" : "") + (x.extras || []).map(e => " + " + e.name).join(""); c.set(k, (c.get(k) || 0) + (x.qty || 1)); }); return [...c].map(([k, n]) => esc((n > 1 ? n + "× " : "") + k)).join(", "); };   // Step 241 (257: + the pizza's crust / extras)
+const linePrice = l => l.price + (l.extras || []).reduce((a, e) => a + e.price, 0) + (l.partExtra || 0);   // one piece with its extras (257: + extras of a deal's pizzas)
+const extrasKey = l => (l.extras || []).map(e => e.name).sort().join("|");
+async function loadMenu(){
+  menu = await api("/api/menu");
+  try{ const xf = await api("/api/extras-for"); extrasFor = (xf.categories || []).map(c => String(c).trim().toLowerCase()); if(xf.half) half = xf.half; }catch(e){}
+  try{ optGroups = (await api("/api/option-groups")).groups || []; }catch(e){}
+  const cats = [...new Set(menu.filter(m => !isExtraCat(m.category)).map(m => m.category))];
+  if(!category || !cats.includes(category)) category = cats[0] || null;
+  $("cats").innerHTML = cats.map(c => `<button class="cat ${c===category?"on":""}" data-c="${esc(c)}">${esc(c)}</button>`).join("");
+  renderGrid();
+}
+let outItems = new Set(), outLines = new Set(), stockMode = "warn", lowCount = 0;
+const soldOut = (name, size) => stockMode === "block" && outLines.has(name + "|" + size);
+async function loadStockAlerts(){
+  try{
+    const a = await api("/api/stock/alerts");
+    outItems = new Set(a.outItems || []); outLines = new Set((a.outLines || []).map(x => x.name + "|" + x.size)); stockMode = a.mode || "warn"; lowCount = (a.low || []).length;
+    const b = $("stockBadge"); b.textContent = lowCount; b.style.display = lowCount ? "" : "none";
+    if(menu.length) renderGrid();
+  }catch(e){}
+}
+function renderGrid(){
+  const q = $("search").value.trim().toLowerCase();
+  const list = menu.filter(m => !isExtraCat(m.category) && (q ? m.name.toLowerCase().includes(q) : m.category === category));
+  $("grid").innerHTML = list.length ? list.map(m => {
+    const ps = m.prices.map(p => p.price), lo = Math.min(...ps), hi = Math.max(...ps);
+    const gone = m.prices.length && m.prices.every(p => soldOut(m.name, p.size));      // every size sold out (stop-selling rule)
+    const out = gone || (stockMode !== "block" && outItems.has(m.name));
+    return `<button class="item${out ? " out" : ""}" data-id="${m.id}"${gone && !POS.is() ? " disabled" : ""}><b>${esc(m.name)}</b>${m.name_ur ? `<small class="ur" dir="rtl">${esc(m.name_ur)}</small>` : ""}<small>${lo===hi ? money(lo) : money(lo)+" – "+money(hi)}</small>${gone ? `<small class="oos">Sold out</small>` : out ? `<small class="oos">Stock khatam (ingredient kam)</small>` : ""}</button>`;
+  }).join("") : `<div class="empty">No items found</div>`;
+  // Step 242: a "Half & Half" tile first in a category the shop allows halves for (needs 2+ items there)
+  if(!q && half.categories.some(c => c.trim().toLowerCase() === String(category || "").trim().toLowerCase()) && halfItems(category).length >= 2)
+    $("grid").insertAdjacentHTML("afterbegin", `<button class="item" id="halfTile"><b>½ Half &amp; Half</b><small>two pizzas in one</small></button>`);
+}
+const halfItems = cat => menu.filter(m => !m.parts && !isExtraCat(m.category) && String(m.category).trim().toLowerCase() === String(cat || "").trim().toLowerCase());
+const halfPrice = (a, b) => half.price === "average" ? Math.ceil((a + b) / 2 / 10) * 10 : Math.max(a, b);
+function pickHalf(cat){
+  const its = halfItems(cat), sizes = [...new Set(its.flatMap(m => m.prices.map(p => p.size)))].filter(sz => its.filter(m => m.prices.some(p => p.size === sz)).length >= 2);
+  let size = sizes.includes("Large") ? "Large" : sizes[sizes.length - 1], pick = [null, null];
+  const priceOf = (n) => { const m = its.find(x => x.name === n); const p = m && m.prices.find(q => q.size === size); return p ? p.price : null; };
+  const draw = () => {
+    pick = pick.map(n => n && priceOf(n) !== null ? n : null);
+    const btns = (k) => its.filter(m => m.prices.some(p => p.size === size)).map(m => { const on = pick[k] === m.name, so = soldOut(m.name, size); return `<button data-k="${k}" data-n="${esc(m.name)}" aria-pressed="${on}" style="${on ? "background:#2e8b4f;color:#fff;border-color:#2e8b4f" : ""}"${(so && !POS.is()) || pick[1 - k] === m.name ? " disabled" : ""}><span>${on ? "✓ " : ""}${esc(m.name)}${so ? " (sold out)" : ""}</span><span>${money(priceOf(m.name))}</span></button>`; }).join("");
+    const pr = pick[0] && pick[1] ? halfPrice(priceOf(pick[0]), priceOf(pick[1])) : null;
+    $("halfBody").innerHTML = `<div class="opts">${sizes.map(sz => `<button data-size="${esc(sz)}" style="${sz === size ? "background:#2b2420;color:#fff" : ""}"><span>${esc(sz)}</span></button>`).join("")}</div>
+      <div style="margin:10px 0 4px"><b>First half</b></div><div class="opts">${btns(0)}</div>
+      <div style="margin:10px 0 4px"><b>Second half</b></div><div class="opts">${btns(1)}</div>
+      <div style="margin-top:8px;font-weight:700">${pr === null ? "Choose both halves" : "Price: " + money(pr) + (half.price === "average" ? " (average)" : " (the dearer half)")}</div>`;
+    $("halfAdd").disabled = pr === null;
+  };
+  draw();
+  $("halfBody").onclick = ev => { const b = ev.target.closest("button"); if(!b) return; if(b.dataset.size){ size = b.dataset.size; draw(); return; } if(b.dataset.k !== undefined){ pick[+b.dataset.k] = b.dataset.n; draw(); } };
+  $("halfAdd").onclick = () => {
+    halfDlg.close();
+    const pseudo = { name: "Half & Half", category: cat, half: [pick[0], pick[1]] };
+    pickExtras(pseudo, { size, price: halfPrice(priceOf(pick[0]), priceOf(pick[1])) });
+  };
+  halfDlg.showModal();
+}
+$("cats").onclick = e => { const b = e.target.closest(".cat"); if(!b) return; category = b.dataset.c; $("search").value=""; loadMenu(); };
+$("search").oninput = renderGrid;
+$("grid").onclick = e => {
+  if(e.target.closest("#halfTile")) return pickHalf(category);   // Step 242
+  const b = e.target.closest(".item"); if(!b) return;
+  const m = menu.find(x => x.id == b.dataset.id);
+  if(m.prices.length === 1) return pickExtras(m, m.prices[0]);
+  $("sizeTitle").textContent = m.name;
+  $("sizeOpts").innerHTML = m.prices.map((p,i) => { const so = soldOut(m.name, p.size); return `<button data-i="${i}"${so && !POS.is() ? " disabled" : ""}><span>${esc(p.size)}${so ? " (sold out)" : ""}</span><span>${money(p.price)}</span></button>`; }).join("");
+  $("sizeOpts").onclick = ev => { const sb = ev.target.closest("button"); if(!sb) return; sizeDlg.close(); pickExtras(m, m.prices[sb.dataset.i]); };
+  sizeDlg.showModal();
+};
+
+/* ---------- cart ---------- */
+// Step 240: after the size, the extras that have a price for that size (or a Regular price). Skipped when none apply.
+// Step 241: a deal (menu item with parts): one choice per piece of "any Pizza (Medium)", fixed parts just shown
+function pickDeal(m, p){
+  const slots = m.parts.flatMap(pt => Array.from({ length: pt.qty }, () => pt));
+  const pick = slots.map(sl => sl.item_name || null);
+  const choicesFor = sl => menu.filter(x => !isExtraCat(x.category) && !x.parts && String(x.category).trim().toLowerCase() === String(sl.category).trim().toLowerCase() && x.prices.some(q => q.size === sl.size));
+  // Step 257: each pizza in the deal gets its own must-choose groups (crust) and extras, priced for the slot's size
+  const optsFor = i => {
+    const it = pick[i] && menu.find(x => x.name === pick[i]), size = slots[i].size;
+    if(!it) return { groups: [], extras: [] };
+    const priced = x => { const q = extraPrice(x, size); return q && { x, pr: q }; };
+    return { groups: groupsFor(it.category).map(g => ({ g, opts: g.choices.map(n => menu.find(x => x.name === n)).filter(Boolean).map(priced).filter(Boolean) })).filter(G => G.opts.length),
+      extras: offersExtras(it) ? extrasList().map(priced).filter(Boolean) : [] };
+  };
+  const sel = slots.map(() => ({ g: [], x: new Set() }));
+  const reset = i => { const o = optsFor(i); sel[i] = { g: o.groups.map(G => G.g.default && G.opts.some(q => q.x.name === G.g.default) ? [G.g.default] : []), x: new Set() }; };
+  slots.forEach((sl, i) => { if(pick[i]) reset(i); });
+  const missing = i => { const o = optsFor(i); return o.groups.filter((G, k) => G.g.required && !(sel[i].g[k] || []).length).map(G => G.g.name); };
+  const chosenOf = i => { const o = optsFor(i); return [...o.groups.flatMap((G, k) => G.opts.filter(q => (sel[i].g[k] || []).includes(q.x.name))), ...o.extras.filter(q => sel[i].x.has(q.x.name))].map(q => ({ name: q.x.name, size: q.pr.size, price: q.pr.price })); };
+  const chip = (attrs, on, label, pr) => `<button ${attrs} aria-pressed="${on}" style="padding:7px 10px;border-radius:999px;border:1px solid ${on ? "#2e8b4f" : "var(--line)"};background:${on ? "#2e8b4f" : "#fff"};color:${on ? "#fff" : "inherit"};font-size:14px;font-weight:700;cursor:pointer">${on ? "✓ " : ""}${esc(label)}${pr ? " +" + money(pr) : ""}</button>`;
+  const optHtml = i => {
+    const o = optsFor(i); if(!o.groups.length && !o.extras.length) return "";
+    return `<div style="margin:6px 0 2px 10px;display:grid;gap:6px">` + o.groups.map((G, k) => `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"><small style="font-weight:800;color:${G.g.required && !(sel[i].g[k] || []).length ? "#c93c26" : "#7d7066"}">${esc(G.g.name)}${G.g.required ? " (must)" : ""}</small>` + G.opts.map(q => chip(`data-s="${i}" data-g="${k}" data-c="${esc(q.x.name)}"`, (sel[i].g[k] || []).includes(q.x.name), q.x.name, q.pr.price)).join("") + `</div>`).join("")
+      + (o.extras.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"><small style="font-weight:800;color:#7d7066">Extras</small>` + o.extras.map(q => chip(`data-s="${i}" data-x="${esc(q.x.name)}"`, sel[i].x.has(q.x.name), q.x.name, q.pr.price)).join("") + `</div>` : "") + `</div>`;
+  };
+  const extraTotal = () => slots.reduce((a, sl, i) => a + chosenOf(i).reduce((b, e) => b + e.price, 0), 0);
+  const draw = () => {
+    $("dealTitle").textContent = m.name + " · " + money(p.price + extraTotal());
+    $("dealSlots").innerHTML = slots.map((sl, i) => sl.item_name
+      ? `<div style="margin:6px 0;padding:8px;border:1px dashed #ccc;border-radius:8px">${i + 1}. <b>${esc(sl.item_name)}</b>${sl.size !== "Regular" ? " (" + esc(sl.size) + ")" : ""}${optHtml(i)}</div>`
+      : `<div style="margin:8px 0 4px"><b>${i + 1}. ${esc(sl.category)}${sl.size !== "Regular" ? " (" + esc(sl.size) + ")" : ""}</b></div><div class="opts">${choicesFor(sl).map(x => { const so = soldOut(x.name, sl.size); return `<button data-s="${i}" data-n="${esc(x.name)}" aria-pressed="${pick[i] === x.name}" style="${pick[i] === x.name ? "background:#2e8b4f;color:#fff;border-color:#2e8b4f" : ""}"${so && !POS.is() ? " disabled" : ""}><span>${pick[i] === x.name ? "✓ " : ""}${esc(x.name)}${so ? " (sold out)" : ""}</span></button>`; }).join("") || '<div class="empty">Nothing on the menu for this</div>'}</div>${optHtml(i)}`).join("");
+    const miss = slots.flatMap((sl, i) => pick[i] ? missing(i).map(g => g + " for " + (i + 1)) : []);
+    $("dealAdd").disabled = pick.some(x => !x) || miss.length > 0;
+    $("dealAdd").textContent = pick.some(x => !x) ? "Add deal" : miss.length ? "Choose " + miss.join(", ") : "Add deal";
+  };
+  draw();
+  $("dealSlots").onclick = ev => {
+    const b = ev.target.closest("button[data-s]"); if(!b) return;
+    const i = +b.dataset.s;
+    if(b.dataset.n !== undefined){ if(pick[i] !== b.dataset.n){ pick[i] = b.dataset.n; reset(i); } }
+    else if(b.dataset.g !== undefined){
+      const k = +b.dataset.g, c = b.dataset.c, G = optsFor(i).groups[k], cur = sel[i].g[k] || (sel[i].g[k] = []);
+      if(cur.includes(c)) sel[i].g[k] = cur.filter(x => x !== c);
+      else if(G.g.max === 1) sel[i].g[k] = [c];
+      else if(cur.length < G.g.max) cur.push(c);
+      else toast("Only " + G.g.max + " " + G.g.name + " can be chosen", true);
+    } else if(b.dataset.x !== undefined){ const x = b.dataset.x; sel[i].x.has(x) ? sel[i].x.delete(x) : sel[i].x.add(x); }
+    draw();
+  };
+  $("dealAdd").onclick = () => {
+    dealDlg.close();
+    const parts = slots.map((sl, i) => ({ name: pick[i], size: sl.size, choice: !sl.item_name, extras: chosenOf(i) }));
+    const partExtra = parts.reduce((a, x) => a + x.extras.reduce((b, e) => b + e.price, 0), 0);
+    const key = parts.map(x => x.name + x.extras.map(e => "+" + e.name).join("")).join("|");
+    const ex = cart.find(l => l.name === m.name && l.size === p.size && !l.note && !l.id && (l.parts || []).map(x => x.name + (x.extras || []).map(e => "+" + e.name).join("")).join("|") === key);
+    ex ? ex.qty++ : cart.push({ name:m.name, size:p.size, price:p.price, qty:1, note:"", extras:[], parts, partExtra });
+    renderCart();
+  };
+  dealDlg.showModal();
+}
+// Step 258: also used to change the extras of a line already in the cart / order: pre = names chosen now, done(list) gets the result
+function pickExtras(m, p, edit){
+  if(!edit && m.parts && m.parts.length) return pickDeal(m, p);   // Step 241
+  const opts = offersExtras(m) ? extrasList().map(x => ({ x, pr: extraPrice(x, p.size) })).filter(o => o.pr) : [];
+  // Step 256: the item's must-choose groups, each with the choices that have a price for this size
+  const groups = groupsFor(m.category).map(g => ({ g, opts: g.choices.map(n => menu.find(x => x.name === n)).filter(Boolean).map(x => ({ x, pr: extraPrice(x, p.size) })).filter(o => o.pr) })).filter(G => G.opts.length);
+  if(!opts.length && !groups.length) return edit ? toast("No extras for " + m.name, true) : addToCart(m, p, []);
+  const pre = edit ? edit.pre : null;
+  const chosen = new Set(pre ? opts.map((o, i) => pre.includes(o.x.name) ? i : -1).filter(i => i >= 0) : []);
+  const gpick = groups.map(G => pre ? G.opts.filter(o => pre.includes(o.x.name)).map(o => o.x.name) : G.g.default && G.opts.some(o => o.x.name === G.g.default) ? [G.g.default] : []);
+  const mustMissing = () => groups.filter((G, k) => G.g.required && !gpick[k].length).map(G => G.g.name);
+  $("extTitle").textContent = m.name + (p.size !== "Regular" ? " (" + p.size + ")" : "");
+  $("extHint").textContent = groups.length ? "Tap to choose. Groups marked MUST have to be chosen." : "Extras / toppings (tap to choose, tap again to remove)";
+  const btn = (attrs, on, label, pr, so) => `<button ${attrs} aria-pressed="${on}" style="${on ? "background:#2e8b4f;color:#fff;border-color:#2e8b4f" : ""}"${so && !POS.is() ? " disabled" : ""}><span>${on ? "✓ " : ""}${esc(label)}${so ? " (sold out)" : ""}</span><span>${pr ? "+" + money(pr) : "free"}</span></button>`;
+  const draw = () => {
+    $("extOpts").innerHTML = groups.map((G, k) => `<div style="margin:10px 0 6px;font-weight:800">${esc(G.g.name)} <small style="font-weight:600;color:${G.g.required && !gpick[k].length ? "#c93c26" : "#7d7066"}">${G.g.required ? "MUST · " : ""}choose ${G.g.max === 1 ? "1" : "up to " + G.g.max}</small></div><div class="opts">`
+        + G.opts.map(o => btn(`data-g="${k}" data-n="${esc(o.x.name)}"`, gpick[k].includes(o.x.name), o.x.name, o.pr.price, soldOut(o.x.name, o.pr.size))).join("") + `</div>`).join("")
+      + (opts.length ? `${groups.length ? '<div style="margin:12px 0 6px;font-weight:800">Extras</div>' : ""}<div class="opts">` + opts.map((o, i) => btn(`data-i="${i}"`, chosen.has(i), o.x.name, o.pr.price, soldOut(o.x.name, o.pr.size))).join("") + `</div>` : "");
+    const miss = mustMissing();
+    $("extAdd").disabled = miss.length > 0; $("extAdd").textContent = miss.length ? "Choose " + miss.join(", ") : edit ? "Save" : "Add";
+    $("extNone").hidden = !!edit || groups.some(G => G.g.required);
+    $("extNone").textContent = groups.length ? "Skip" : "No extras";
+  };
+  draw();
+  $("extOpts").onclick = ev => {
+    const b = ev.target.closest("button"); if(!b) return;
+    if(b.dataset.g !== undefined){
+      const k = +b.dataset.g, n = b.dataset.n, cur = gpick[k], max = groups[k].g.max;
+      if(cur.includes(n)) gpick[k] = cur.filter(x => x !== n);
+      else if(max === 1) gpick[k] = [n];
+      else if(cur.length < max) cur.push(n);
+      else toast("Only " + max + " " + groups[k].g.name + " can be chosen", true);
+    } else { const i = +b.dataset.i; chosen.has(i) ? chosen.delete(i) : chosen.add(i); }
+    draw();
+  };
+  const result = () => [
+    ...groups.flatMap((G, k) => G.opts.filter(o => gpick[k].includes(o.x.name)).map(o => ({ name: o.x.name, size: o.pr.size, price: o.pr.price }))),
+    ...[...chosen].sort((a, b) => a - b).map(i => ({ name: opts[i].x.name, size: opts[i].pr.size, price: opts[i].pr.price }))];
+  const finish = list => { extDlg.close(); edit ? edit.done(list) : addToCart(m, p, list); };
+  if(edit){ $("extNone").hidden = true; $("extAdd").textContent = mustMissing().length ? $("extAdd").textContent : "Save"; }
+  $("extNone").onclick = () => finish(groups.flatMap((G, k) => G.opts.filter(o => gpick[k].includes(o.x.name)).map(o => ({ name: o.x.name, size: o.pr.size, price: o.pr.price }))));
+  $("extCancel").onclick = () => extDlg.close();   // Step 256: nothing added
+  $("extAdd").onclick = () => { if(mustMissing().length) return; finish(result()); };
+  extDlg.showModal();
+}
+function addToCart(m, p, extras){
+  const l0 = { extras: extras || [] }, hk = m.half ? m.half.join("|") : "";
+  const ex = cart.find(l => l.name===m.name && l.size===p.size && !l.note && !l.id && extrasKey(l) === extrasKey(l0) && (l.half ? l.half.join("|") : "") === hk);
+  ex ? ex.qty++ : cart.push({ name:m.name, size:p.size, price:p.price, qty:1, note:"", extras: extras || [], ...(m.half ? { half: m.half, parts: m.half.map(n => ({ name: "½ " + n, size: "Regular" })) } : {}) });
+  renderCart();
+}
+// Step 258: extras / crust on a line already in the cart, or already in the order being edited
+const itemOfLine = l => l.half ? { name: l.name, category: (menu.find(x => x.name === l.half[0]) || {}).category } : menu.find(x => x.name === l.name);
+function canExtras(l){
+  if((l.parts || []).length && !l.half && !(l.parts || []).every(x => String(x.name).startsWith("½ "))) return false;   // deal: its pizzas have their own
+  const m = itemOfLine(l); if(!m) return false;
+  return offersExtras(m) || groupsFor(m.category).length > 0;
+}
+function editExtras(i){
+  const l = cart[i], m = itemOfLine(l);
+  if(l.id && l.qty > 1) toast("This goes on all " + l.qty + " " + l.name + ". For one only, take one off and add it again.");
+  pickExtras({ name: l.name, category: m.category }, { size: l.size, price: l.price }, { pre: (l.extras || []).map(e => e.name), done: list => {
+    const removed = (l.extras || []).filter(e => e.id && !list.some(x => x.name === e.name));
+    if(removed.length && l.id && !POS.is("cashier")) return toast("Waiters can only add. Ask the cashier to take off " + removed.map(e => e.name).join(", ") + ".", true);
+    l.extras = list.map(x => (l.extras || []).find(e => e.name === x.name && e.id) || x);   // ones already in the order keep their line
+    renderCart();
+  } });
+}
+function renderCart(){
+  $("cart").innerHTML = cart.length ? cart.map((l,i) => `
+    <div class="line">
+      <div class="r1"><span>${esc(l.name)} ${l.size!=="Regular"?`(${esc(l.size)})`:""}${editing && !l.id ? ` <span class="tag">NEW</span>` : ""}${(l.extras || []).length ? `<br><small style="color:#2e6b3f">+ ${l.extras.map(e => esc(e.name)).join(", ")}</small>` : ""}${(l.parts || []).length ? `<br><small style="color:#6b5f56">${dealText(l.parts)}</small>` : ""}</span><span>${money(linePrice(l)*l.qty)}</span></div>
+      <div class="qty">
+        <button data-a="minus" data-i="${i}" aria-label="Less">−</button><b>${l.qty}</b>
+        <button data-a="plus" data-i="${i}" aria-label="More">+</button>
+        <input data-a="note" data-i="${i}" dir="auto" placeholder="Note (e.g. no onion)" value="${esc(l.note)}">
+        <button class="qn" data-a="qn" data-i="${i}" aria-label="Quick notes" title="Quick notes">✎</button>${canExtras(l) ? `<button class="qn" data-a="ex" data-i="${i}" aria-label="Extras" title="Extras / crust" style="width:auto;padding:0 8px">+ Extras</button>` : ""}
+      </div>
+    </div>`).join("") : `<div class="empty">Tap items to add them to the order</div>`;
+  totals();
+}
+$("cart").onclick = e => {
+  const b = e.target.closest("button"); if(!b) return;
+  const i = +b.dataset.i;
+  if(b.dataset.a === "qn") return openQuickNotes(i);
+  if(b.dataset.a === "ex") return editExtras(i);   // Step 258
+  if(b.dataset.a === "plus") cart[i].qty++;
+  if(b.dataset.a === "minus"){
+    const l = cart[i];
+    if(l.id && l.qty <= (l.minQty || 0)) return toast("Waiters can only add items. Ask the cashier to remove or reduce.", true);
+    if(l.id && l.qty === 1 && !confirm("Remove " + l.name + " from this order? The kitchen will be told.")) return;
+    l.qty--; if(l.qty <= 0) cart.splice(i,1);
+  }
+  renderCart();
+};
+$("cart").oninput = e => { if(e.target.dataset.a === "note") cart[+e.target.dataset.i].note = e.target.value; };
+const feeNow = () => type === "delivery" ? Math.max(+$("fee").value || 0, 0) : 0;
+const zones = () => (POS.settings || {}).deliveryZones || [];
+const zoneFee = name => { const z = zones().find(x => x.name === name); return z ? z.fee : defaultFee(); };
+function fillZones(selected){          // area list for delivery orders; a removed area that an old order still has stays selectable
+  const list = zones(), keep = selected && !list.some(z => z.name === selected) ? [{ name:selected, fee:null }] : [];
+  $("zone").innerHTML = `<option value="">Standard (Rs ${Math.round(defaultFee())})</option>` + [...list, ...keep].map(z => `<option value="${esc(z.name)}">${esc(z.name)}${z.fee === null ? "" : " (Rs " + Math.round(z.fee) + ")"}</option>`).join("");
+  $("zone").value = selected || "";
+}
+const defaultFee = () => Number((POS.settings || {}).deliveryFee) || 0;
+const subtotal = () => cart.reduce((s,l) => s + linePrice(l)*l.qty, 0);
+function totals(){
+  const s = subtotal(), d = Math.min(Math.max(+$("disc").value || 0, 0), s), f = feeNow();
+  $("feeRow").style.display = type === "delivery" ? "" : "none";
+  $("zoneRow").style.display = type === "delivery" && zones().length ? "" : "none";
+  $("zone").disabled = !!editing && !POS.is("cashier");
+  $("fee").disabled = !POS.is("cashier");                       // waiters use the shop's charge
+  $("sub").textContent = money(s); $("tot").textContent = money(s - d + f);
+  $("place").disabled = !cart.length;
+  const n = cart.reduce((a,l)=>a+l.qty,0);
+  $("cartbar").classList.toggle("show", n>0);
+  $("cb-n").textContent = "View order (" + n + ")"; $("cb-t").textContent = money(s-d+f);
+}
+$("cartbar").onclick = () => { document.querySelector('[data-pane="p-new"]').click(); $("p-new").scrollIntoView({behavior:"smooth", block:"start"}); };
+$("disc").oninput = totals; $("fee").oninput = totals;
+
+/* ---------- order type + customer fields ---------- */
+function renderFields(){
+  const f = (k, ph, tag="input") => tag==="textarea"
+    ? `<textarea data-k="${k}" dir="auto" rows="2" placeholder="${ph}">${esc(form[k])}</textarea>`
+    : `<input data-k="${k}" dir="auto" placeholder="${ph}" value="${esc(form[k])}">`;
+  let h = "";
+  if(type === "dine-in" && tablesData.configured){
+    const list = [...tablesData.tables, ...tablesData.extras.filter(x => x.name === form.table_no)];
+    const legacy = form.table_no && !list.some(x => x.name === form.table_no) ? [{ name:form.table_no, state:"free" }] : [];
+    h = `<select data-k="table_no" aria-label="Table" style="padding:9px;border:1px solid var(--line);border-radius:8px;font:inherit;width:100%"><option value="">Choose table…</option>` +
+      [...list, ...legacy].map(x => `<option value="${esc(x.name)}" ${x.name === form.table_no ? "selected" : ""}>Table ${esc(x.name)}${x.state && x.state !== "free" ? " (busy)" : ""}</option>`).join("") + `</select>`;
+  } else if(type === "dine-in") h = f("table_no","Table number");
+  if(type === "takeaway") h = f("customer_name","Customer name (optional)") + f("phone","Phone (optional)");
+  if(type === "delivery") h = f("customer_name","Customer name") + f("phone","Phone (required)") + f("address","Delivery address (required)","textarea");
+  $("fields").innerHTML = h + f("note","Order note (optional)");
+}
+$("zone").onchange = () => { $("fee").value = zoneFee($("zone").value); totals(); };
+$("fields").oninput = e => {
+  if(!e.target.dataset.k) return;
+  form[e.target.dataset.k] = e.target.value;
+  if(e.target.dataset.k === "phone"){
+    if(form.phone.trim() !== lookupFor){ lookupFor = ""; if(usualItems.length){ usualItems = []; renderUsual(); } custNote = ""; renderNote(); }   // number changed: forget the old customer, so typing the same number again looks it up again
+    lookupCustomer();
+  }
+};
+/* ---------- regular customer: fill name / address / area from the last order (Step 39) ---------- */
+let lookupTimer = null, lookupFor = "", usualItems = [], custNote = "";
+/* ---------- customer note (Step 42): a standing note for this phone number, e.g. gate code or "no onion ever" ---------- */
+function renderNote(){
+  const phone = form.phone.trim(), ok = !editing && type !== "dine-in" && phone.replace(/\D/g, "").length >= 7;
+  const can = POS.is("cashier");
+  if(!ok || (!custNote && !can)){ $("cnote").innerHTML = ""; return; }
+  $("cnote").innerHTML = `<div style="background:#fff7d6;border:1px solid #e6cf7a;border-radius:8px;padding:6px 8px;margin:6px 0;font-size:13px;display:flex;gap:8px;align-items:center">
+    <span style="flex:1">${custNote ? "📝 " + esc(custNote) : "<i>No customer note</i>"}</span>
+    ${can ? `<button class="ghost" id="noteBtn" style="padding:2px 8px">${custNote ? "Edit" : "Add note"}</button>` : ""}</div>`;
+}
+$("cnote").onclick = async e => {
+  if(!e.target.closest("#noteBtn")) return;
+  const phone = form.phone.trim();
+  const v = prompt("Customer note (max 200 letters). Leave empty to remove it:", custNote);
+  if(v === null) return;
+  try{
+    const r = await api("/api/customers/note", { method:"PUT", body: { phone, note: v } });
+    if(form.phone.trim() === phone){ custNote = r.note; renderNote(); }
+    toast(r.note ? "Customer note saved" : "Customer note removed");
+  }catch(err){ toast(err.message || "Could not save the note", true); }
+};
+/* ---------- "Same as last time" (Step 41): the items of the regular customer's last order go into the cart at today's prices ---------- */
+function renderUsual(){
+  const n = usualItems.reduce((a, l) => a + l.qty, 0);
+  $("usual").innerHTML = n && !editing ? `<button class="ghost" id="usualBtn" style="width:100%;margin:6px 0">Same as last time (${n} item${n === 1 ? "" : "s"})</button>` : "";
+}
+$("usual").onclick = e => {
+  if(!e.target.closest("#usualBtn")) return;
+  let added = 0, skipped = 0, needChoice = 0;
+  usualItems.forEach(u => {
+    const m = menu.find(x => x.name === u.name), p = m && m.prices.find(x => x.size === u.size);
+    if(m && (isExtraCat(m.category) || m.parts)) return;                                // Step 240 / 241: toppings come with their pizza; deals need their choices
+    if(!p || (soldOut(m.name, p.size) && !POS.is())){ skipped += u.qty; return; }       // no longer on the menu, or sold out
+    // Step 256: must-choose groups get their ready-picked choice; an item still missing one is left for the cashier
+    const gs = groupsFor(m.category), pre = gs.map(g => g.default && menu.find(x => x.name === g.default)).filter(Boolean).map(x => { const q = extraPrice(x, p.size); return q && { name: x.name, size: q.size, price: q.price }; }).filter(Boolean);
+    if(gs.some(g => g.required && !pre.some(e => g.choices.includes(e.name)))){ needChoice += u.qty; return; }
+    const ex = cart.find(l => l.name === m.name && l.size === p.size && (l.note || "") === u.note && !l.id && extrasKey(l) === extrasKey({ extras: pre }));
+    ex ? ex.qty += u.qty : cart.push({ name:m.name, size:p.size, price:p.price, qty:u.qty, note:u.note, extras:pre });
+    added += u.qty;
+  });
+  usualItems = []; renderUsual(); renderCart();
+  toast(added ? added + " item" + (added === 1 ? "" : "s") + " added from the last order" + (skipped ? " (" + skipped + " no longer available)" : "") + (needChoice ? ". " + needChoice + " need a choice (crust...): add by hand" : "") : needChoice ? needChoice + " item(s) need a choice (crust...): add them by hand." : "None of the last order's items are available now.", !added);
+};
+function lookupCustomer(){
+  clearTimeout(lookupTimer);
+  const phone = form.phone.trim();
+  if(editing || type === "dine-in" || phone.replace(/\D/g, "").length < 7 || phone === lookupFor) return;
+  lookupTimer = setTimeout(async () => {
+    try{
+      const c = await api("/api/customers/lookup?phone=" + encodeURIComponent(phone));
+      lookupFor = phone;
+      if(form.phone.trim() !== phone) return;
+      custNote = c.note || ""; renderNote();
+      const L = c.loyalty;   // Step 250: the loyalty card on this phone number
+      $("loyal").innerHTML = L && L.on ? (L.rewards ? `<b style="color:#2e8b4f">🎁 Reward ready: ${money(L.value)} off</b> <span style="color:#7d7066">(${L.stamps} stamps · after placing the order: Today's orders > Loyalty)</span>` : `<span style="color:#7d7066">⭐ ${L.stamps} of ${L.target} stamps · ${L.toNext} more for ${money(L.value)} off</span>`) : "";
+      if(!c.found) return;
+      const put = (k, v) => { if(v && !form[k].trim()){ form[k] = v; const el = document.querySelector(`#fields [data-k="${k}"]`); if(el) el.value = v; } };
+      put("customer_name", c.name);
+      if(type === "delivery"){
+        put("address", c.address);
+        if(c.zone && !$("zone").value && zones().some(z => z.name === c.zone)){ $("zone").value = c.zone; $("fee").value = zoneFee(c.zone); totals(); }
+      }
+      toast("Regular customer" + (c.name ? ": " + c.name : "") + " (" + c.orders + " earlier " + (c.orders === 1 ? "order" : "orders") + ")");
+      usualItems = c.usual && c.usual.length ? c.usual : []; renderUsual();
+    }catch(e){ /* a failed lookup must never get in the way of taking the order */ }
+  }, 450);
+}
+$("types").onclick = e => {
+  const b = e.target.closest(".pill"); if(!b) return;
+  if(editing && !POS.is("cashier")) return toast("Only the cashier or manager can change the order type.", true);
+  type = b.dataset.t; renderNote();
+  document.querySelectorAll("#types .pill").forEach(x => x.classList.toggle("on", x===b));
+  $("fee").value = editing && type === editing.type ? (editing.delivery_fee || 0) : defaultFee(); fillZones(editing && type === editing.type ? editing.delivery_zone : ""); totals(); renderFields();
+};
+function setTypePill(){ document.querySelectorAll("#types .pill").forEach(x => x.classList.toggle("on", x.dataset.t===type)); }
+function resetOrder(){
+  try{ $("loyal").innerHTML = ""; }catch(e){}   // Step 250
+  editing = null; $("editBar").classList.remove("on"); $("place").textContent = "Place order";
+  cart = []; lookupFor = ""; usualItems = []; renderUsual(); custNote = ""; Object.keys(form).forEach(k => form[k] = ""); $("disc").value = 0; $("discWhy").value = ""; $("fee").value = defaultFee(); fillZones("");
+  renderFields(); renderCart(); renderNote();
+}
+$("clear").onclick = () => { if(!cart.length || confirm(editing ? "Throw away your changes?" : "Clear this order?")) resetOrder(); };
+$("editCancel").onclick = () => { resetOrder(); };
+
+// load an already placed order into the left panel so items can be added / changed
+function startEdit(o){
+  if(cart.length && !editing && !confirm("The order you are typing will be cleared. Continue?")) return;
+  const canReduce = POS.is("cashier");
+  editing = o; type = o.type; setTypePill();
+  // Step 240: extra lines (parent_id) ride on their pizza line; the server keeps them at the pizza's quantity
+  cart = o.items.filter(i => !i.parent_id).map(i => ({ id:i.id, name:i.item_name, size:i.size || "Regular", price:i.unit_price, qty:i.qty, note:i.note || "", minQty: canReduce ? 0 : i.qty,
+    extras: o.items.filter(c => i.id != null && c.parent_id === i.id && !c.part).map(c => ({ id:c.id, name:c.item_name, size:c.size || "Regular", price:c.unit_price })),
+    parts: o.items.filter(c => i.id != null && c.parent_id === i.id && c.part).map(c => c.share > 0 && c.share < 1 ? ({ id:c.id, name:"½ " + c.item_name, size:"Regular", qty:1 }) : ({ id:c.id, name:c.item_name, size:c.size || "Regular", qty: i.qty ? Math.round(c.qty / i.qty) : 1,
+      extras: o.items.filter(g => g.parent_id === c.id).map(g => ({ id:g.id, name:g.item_name, size:g.size || "Regular", price:g.unit_price })) })),   // Step 241: shown only; the server keeps them (257: with the pizza's crust / extras)
+    partExtra: i.qty ? o.items.filter(c => c.part && c.parent_id === i.id).reduce((a, c) => a + o.items.filter(g => g.parent_id === c.id).reduce((b, g) => b + g.line_total, 0), 0) / i.qty : 0 }));
+  Object.keys(form).forEach(k => form[k] = o[k] || "");
+  $("disc").value = o.discount || 0; $("discWhy").value = o.discount_reason || ""; $("fee").value = o.delivery_fee || 0; fillZones(o.type === "delivery" ? o.delivery_zone : "");
+  $("editTxt").textContent = "Editing order #" + o.order_no + (o.paid > 0 ? " (part paid)" : "");
+  $("editBar").classList.add("on"); $("place").textContent = "Save changes";
+  renderFields(); renderCart();
+  document.querySelector('[data-pane="p-new"]').click();
+}
+
+$("place").onclick = async () => {
+  if(type==="delivery" && (!form.phone.trim() || !form.address.trim())) return toast("Delivery needs phone and address", true);
+  if(type==="dine-in" && tablesData.configured && !form.table_no) return toast("Choose a table", true);
+  $("place").disabled = true;
+  if(editing){
+    try{
+      const body = { items: cart.flatMap(l => l.id
+          ? [{ id:l.id, name:l.name, size:l.size, qty:l.qty, note:l.note.trim(), ...((l.extras || []).some(e => !e.id) ? { add_extras: l.extras.filter(e => !e.id).map(e => ({ name: e.name })) } : {}) }, ...(l.extras || []).filter(e => e.id).map(e => ({ id:e.id, qty:l.qty }))]
+          : l.half ? [{ half:l.half, size:l.size, qty:l.qty, note:l.note.trim(), extras:(l.extras || []).map(e => ({ name:e.name })) }]   // Step 242
+          : [{ name:l.name, size:l.size, qty:l.qty, unit_price:l.price, note:l.note.trim(), extras:(l.extras || []).map(e => ({ name:e.name })), ...((l.parts || []).length ? { parts: l.parts.map(x => (x.extras || []).length ? { name: x.name, extras: x.extras.map(e => ({ name: e.name })) } : x.name) } : {}) }]),
+        table_no:form.table_no.trim(), customer_name:form.customer_name.trim(), phone:form.phone.trim(), address:form.address.trim(), note:form.note.trim() };
+      if(POS.is("cashier")){ body.discount = +$("disc").value || 0; body.discount_reason = $("discWhy").value.trim(); }
+      if(type !== editing.type) body.type = type;
+      if(type === "delivery"){ body.delivery_fee = feeNow(); body.delivery_zone = $("zone").value; }
+      const o = await withOverride(ov => api("/api/orders/" + editing.id, { method:"PUT", body: ov ? { ...body, override_stock:true } : body }));
+      toast("Order #" + o.order_no + " updated. Kitchen told.");
+      if(pictureSlips() && printers.autoKitchen) pictureSlip("change", o, { changes:o.last_changes || [] }, printers.kitchen.ip);
+      resetOrder(); await loadOrders();
+      document.querySelector('[data-pane="p-orders"]').click();
+    }catch(err){ toast(err.message, true); $("place").disabled = !cart.length; }
+    return;
+  }
+  try{
+    const newBody = {
+      type, table_no:form.table_no.trim(), customer_name:form.customer_name.trim(), phone:form.phone.trim(),
+      address:form.address.trim(), note:form.note.trim(), discount:+$("disc").value || 0, discount_reason:$("discWhy").value.trim(), ...(type === "delivery" ? { delivery_fee: feeNow(), delivery_zone: $("zone").value } : {}),
+      items: cart.map(l => l.half ? { half:l.half, size:l.size, qty:l.qty, note:l.note.trim(), extras:(l.extras || []).map(e => ({ name:e.name })) }
+        : ({ name:l.name, size:l.size, qty:l.qty, unit_price:l.price, note:l.note.trim(), extras:(l.extras || []).map(e => ({ name:e.name })), ...((l.parts || []).length ? { parts: l.parts.map(x => (x.extras || []).length ? { name: x.name, extras: x.extras.map(e => ({ name: e.name })) } : x.name) } : {}) }))
+    };
+    const o = await withOverride(ov => api("/api/orders", { method:"POST", body: ov ? { ...newBody, override_stock:true } : newBody }));
+    toast("Order #" + o.order_no + " sent to kitchen");
+    resetOrder(); await loadOrders();
+    if(pictureSlips()){ if(printers.autoKitchen) pictureSlip("kitchen", o, {}, printers.kitchen.ip); if(printers.autoReceipt) pictureSlip("receipt", o, {}, printers.receipt.ip); }
+    // Step 127c: with no printer set, the browser's print screen no longer opens by itself after every order; use the Print bill button in the box below.
+    showPlaced(o);
+  }catch(err){ toast(err.message, true); $("place").disabled = false; }
+};
+
+/* ---------- today's orders ---------- */
+async function loadOrders(){ orders = await api("/api/orders"); renderOrders(); loadTables(); openFromLink(); }
+// links from the Tables screen: ?table=5  ?edit=ORDER_ID  ?pay=ORDER_ID  (and ?tab=orders from the Android alerts, ?newfor=PHONE&name=NAME from Customers)
+const linkArgs = new URLSearchParams(location.search);
+function openFromLink(){
+  if(![...linkArgs.keys()].length) return;
+  const edit = linkArgs.get("edit"), pay = linkArgs.get("pay"), table = linkArgs.get("table");
+  if(linkArgs.get("tab") === "orders") document.querySelector('[data-pane="p-orders"]').click();   // from a tapped phone alert (Step 28)
+  if(table){ type = "dine-in"; setTypePill(); form.table_no = table; renderFields(); }
+  const nf = linkArgs.get("newfor");           // from the Customers screen (Step 49): ?newfor=PHONE&name=NAME starts a delivery order for that customer
+  if(nf && !edit && !pay && !table && !editing){
+    const ph = nf.replace(/[^0-9+()\-\s.]/g, "").trim().slice(0, 20), nm = (linkArgs.get("name") || "").trim().slice(0, 80);
+    if(ph){
+      document.querySelector('#types .pill[data-t="delivery"]').click();   // same path as tapping Delivery: fee, area list and fields follow
+      form.phone = ph; form.customer_name = nm; renderFields(); lookupCustomer();   // lookup adds address, area, note and "Same as last time"
+    }
+  }
+  const o = orders.find(x => x.id == (edit || pay));
+  if(edit && o) startEdit(o);
+  if(pay && o) { document.querySelector('[data-pane="p-orders"]').click(); if(o.total > o.paid) openPay(o); }
+  linkArgs.forEach((v,k) => linkArgs.delete(k)); history.replaceState(null, "", location.pathname);
+}
+let ofilter = "all";
+// Step 69: how long an open order has been waiting (kitchen: since placed, Ready: since ready); red when late (kitchen 30+ min, Ready 20+ min, same as Shop check)
+// Step 82: how many minutes make an order "late" on THIS device: strict 20 (kitchen) / 15 (ready), normal 30 / 20 (same as Shop check), relaxed 45 / 30
+const LATE_LEVELS = { strict: { kitchen: 20, ready: 15 }, normal: { kitchen: 30, ready: 20 }, relaxed: { kitchen: 45, ready: 30 } };
+let lateLevel = "normal";
+try{ const ll = localStorage.getItem("lateLevel"); if(LATE_LEVELS[ll]) lateLevel = ll; }catch(e){}
+function waitInfo(o){
+  if(!["new","preparing","ready"].includes(o.status)) return null;
+  const t = Date.parse(o.status === "ready" ? (o.ready_at || o.updated_at || o.created_at) : o.created_at);
+  if(!t) return null;
+  const m = Math.max(0, Math.floor((Date.now() - t) / 60000));
+  const L = LATE_LEVELS[lateLevel] || LATE_LEVELS.normal;   // Step 82
+  return { m, late: m >= (o.status === "ready" ? L.ready : L.kitchen) };
+}
+function waitTag(o){
+  const w = waitInfo(o); if(!w) return "";
+  const m = w.m, txt = m < 1 ? "just now" : m < 60 ? m + " min" : Math.floor(m / 60) + " h " + (m % 60) + " min";
+  return `<span class="wait${w.late ? " late" : ""}">${o.status === "ready" ? "ready " : ""}${txt}${w.late ? " !" : ""}</span>`;
+}
+// Step 72: late count also goes in the browser tab title ("(2 late) Cashier"), so it is seen from another tab/window too
+// Step 73: optional beep when an order BECOMES late (once per order). Off by default; the button in the header turns it on and the choice is remembered on this device.
+// Step 79: Snooze 30m silences beep/vibrate/message for 30 minutes (rush hour); late orders still show in red. Step 80: the snooze end time is kept on this device, so a page reload does not cancel it.
+let lateSound = false, lateSeen = null, audioCtx = null, snoozeUntil = 0, snoozeMin = 30;   // Step 81: snoozeMin = 15, 30 or 60, chosen next to the Snooze button
+try{ lateSound = localStorage.getItem("lateSound") === "1"; snoozeUntil = Number(localStorage.getItem("lateSnoozeUntil")) || 0; const sm = Number(localStorage.getItem("lateSnoozeMin")); if([15,30,60].includes(sm)) snoozeMin = sm; }catch(e){}
+function saveSnooze(){ try{ localStorage.setItem("lateSnoozeUntil", String(snoozeUntil)); }catch(e){} }   // Step 80
+function lateBeep(){
+  try{
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if(audioCtx.state === "suspended") audioCtx.resume();
+    [0, 0.28].forEach(d => {            // two short beeps
+      const t = audioCtx.currentTime + d, o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = "square"; o.frequency.value = 880; g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.25, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+      o.connect(g); g.connect(audioCtx.destination); o.start(t); o.stop(t + 0.22);
+    });
+  }catch(e){}
+}
+function paintLateBtn(){
+  const b = $("lateBtn"); if(b){ b.textContent = "Late alert: " + (lateSound ? "On" : "Off"); b.style.borderColor = lateSound ? "#e5472f" : "#6d625a"; }
+  const tb = $("testBtn"); if(tb) tb.style.display = lateSound ? "" : "none";   // Step 83
+  const z = $("snoozeBtn"); if(z){
+    const left = Math.ceil((snoozeUntil - Date.now()) / 60000);
+    z.style.display = lateSound ? "" : "none";
+    z.textContent = left > 0 ? "Snoozed " + left + "m (tap to end)" : "Snooze " + snoozeMin + "m";
+    const lv = $("lateLevel"); if(lv){ lv.style.display = lateSound ? "" : "none"; lv.value = lateLevel; }
+    const sl = $("snoozeLen"); if(sl){ sl.style.display = lateSound && left <= 0 ? "" : "none"; sl.value = String(snoozeMin); }
+    z.style.borderColor = left > 0 ? "#e5472f" : "#6d625a";
+  }
+}
+function showLate(){
+  const lateOrders = (typeof orders !== "undefined" ? orders : []).filter(o => { const w = waitInfo(o); return !!(w && w.late); });
+  const n = lateOrders.length;
+  $("late-count").textContent = n ? "· " + n + " late" : "";
+  document.title = (n ? "(" + n + " late) " : "") + "Cashier";
+  // Step 73: beep only for orders that were not late the last time we looked. The first look after the page opens is silent.
+  // Step 77: lateSeen remembers WHEN each late order last made a sound; an order that stays late is announced again after 10 minutes
+  const now = Date.now(), nextSeen = new Map();
+  const lateActive = lateSound && now >= snoozeUntil;   // Step 79: false while snoozed
+  paintLateBtn();
+  let fresh = [], again = [];
+  lateOrders.forEach(o => {
+    if(!lateSeen){ nextSeen.set(o.id, now); return; }
+    if(!lateSeen.has(o.id)){ nextSeen.set(o.id, now); fresh.push(o); }
+    else if(lateActive && now - lateSeen.get(o.id) >= 10 * 60000){ nextSeen.set(o.id, now); again.push(o); }
+    else nextSeen.set(o.id, lateSeen.get(o.id));
+  });
+  if(lateActive && (fresh.length || again.length)){
+    lateBeep();
+    try{ if(navigator.vibrate) navigator.vibrate([250, 120, 250]); }catch(e){}   // Step 76: phones also vibrate (Android browsers; iPhone ignores it)
+    // Step 74: say WHICH orders are late (longer on screen than a normal toast); Step 77: "Still late" for the 10-minute reminders
+    // Step 78: each number says where the order is stuck and for how long: "#12 kitchen 35m", "#15 ready 22m"
+    const list = a => a.slice(0, 4).map(o => { const w = waitInfo(o); return "#" + o.order_no + (w ? " " + (o.status === "ready" ? "ready " : "kitchen ") + w.m + "m" : ""); }).join(", ") + (a.length > 4 ? " +" + (a.length - 4) + " more" : "");
+    toast((fresh.length ? "Late: " + list(fresh) : "") + (fresh.length && again.length ? " | " : "") + (again.length ? "Still late: " + list(again) : ""), true);
+    clearTimeout(toast.h); toast.h = setTimeout(() => { $("toast").style.display = "none"; }, 6000);
+    // Step 75: tapping this message opens Today's orders on the Late filter
+    $("toast").style.cursor = "pointer";
+    $("toast").onclick = () => { $("toast").style.display = "none"; ofilter = "late"; document.querySelector('[data-pane="p-orders"]').click(); renderOrders(); };
+  }
+  lateSeen = nextSeen;
+  return n;
+}
+// Step 85: WhatsApp payment reminder for an unpaid order that has a phone number (wa.me wants the country code, no + or spaces; Pakistan 92 is assumed when missing)
+// Step 244: the whole story of one order (who did what, when, how long) + ready-made WhatsApp messages for the customer.
+// WhatsApp opens on this phone / PC with the text filled in; it is sent from there (needs internet on that device).
+const fmtMin = m => m === null || m === undefined ? "" : m < 1 ? "<1 min" : Math.round(m) + " min";
+function waText(kind, o, t, link){
+  const shop = String((printers && printers.shopName) || "").trim() || "Pizza shop", hi = o.customer_name ? "Assalam o Alaikum " + o.customer_name + "! " : "Assalam o Alaikum! ";
+  const due = Math.max(0, Math.round(o.total - o.paid));
+  return {
+    got: `${hi}${shop}: aap ka order #${o.order_no} mil gaya hai. Total Rs ${Math.round(o.total)}. Shukriya!`,
+    ready: `${hi}${shop}: aap ka order #${o.order_no} tayyar hai. Counter se le lijiye.`,
+    out: `${hi}${shop}: aap ka order #${o.order_no} rider${t && t.rider_name ? " " + t.rider_name : ""} le kar nikal gaya hai.${due ? " Rider ko Rs " + due + " dein." : ""}`,
+    done: `${shop}: order #${o.order_no} pahunch gaya. Shukriya! Dobara zaroor order karein.`,
+  }[kind] + (link && kind !== "done" ? ` Order ka haal yahan dekhein: ${link}` : "");   // Step 245: the customer's tracking link
+}
+async function openTrack(o){
+  $("trTitle").textContent = "Order #" + o.order_no + " · " + o.type;
+  $("trBody").innerHTML = "Loading…"; $("trWa").innerHTML = ""; trackDlg.showModal();
+  try{
+    const t = await api(`/api/orders/${o.id}/timeline`);
+    const tm = t.times, parts = [["Waited before cooking", tm.waitBeforeCooking], ["Cooking", tm.cooking], ["Kitchen in all", tm.kitchen], ["On the road", tm.onTheRoad], ["Taken to done", tm.total]].filter(x => x[1] !== null && x[1] !== undefined);
+    $("trBody").innerHTML = t.steps.map(s => `<div style="display:flex;gap:8px;padding:6px 0;border-bottom:1px dashed #e0d6ca"><span style="min-width:62px;color:#7d7066">${esc(new Date(s.at).toLocaleTimeString([], { hour:"2-digit", minute:"2-digit" }))}</span><span style="flex:1"><b>${esc(s.label)}</b>${s.staff ? " · " + esc(s.staff) : ""}${s.detail ? `<br><small style="color:#7d7066">${esc(s.detail)}</small>` : ""}</span><span style="color:#7d7066;font-size:13px">${s.sinceStart ? "+" + fmtMin(s.sinceStart) : ""}</span></div>`).join("")
+      + (parts.length ? `<div style="margin-top:8px;font-size:14px">${parts.map(x => `${x[0]}: <b>${fmtMin(x[1])}</b>`).join(" · ")}</div>` : "")
+      + (t.fromEvents ? "" : `<div style="margin-top:6px;font-size:13px;color:#7d7066">Older order: rebuilt from the times that were kept.</div>`);
+    let link = null; try{ const tl = await api(`/api/orders/${o.id}/track-link`); link = tl.url; $("trWa").insertAdjacentHTML("beforeend", tl.url ? `<div style="font-size:13px;margin-bottom:6px">Customer's tracking link: <a href="${esc(tl.url)}" target="_blank" rel="noopener">${esc(tl.url)}</a></div>` : `<div style="font-size:13px;margin-bottom:6px;color:#7d7066">Tracking link: set the public address on the Online page (manager) to send it.</div>`); }catch(e){}
+    const num = waNumber(o.phone);
+    if(num){
+      const btn = (k, label) => `<a class="ghost" href="https://wa.me/${num}?text=${encodeURIComponent(waText(k, o, t, link))}" target="_blank" rel="noopener" style="display:inline-block;margin:3px 4px 0 0;padding:8px 10px;color:inherit;text-decoration:none">${label}</a>`;
+      $("trWa").insertAdjacentHTML("beforeend", `<div style="font-size:14px;margin-bottom:2px"><b>WhatsApp the customer</b></div>` + btn("got", "Order received")
+        + (o.type === "delivery" ? btn("out", "Rider on the way") + btn("done", "Delivered, thank you") : btn("ready", "Order ready")));
+    }
+  }catch(e){ $("trBody").textContent = e.message; }
+}
+function waNumber(phone){
+  const raw = String(phone || "").trim(), d = raw.replace(/\D/g, "");
+  if(d.length < 7) return "";
+  if(raw.startsWith("+")) return d;
+  if(d.startsWith("00")) return d.slice(2);
+  if(d.startsWith("0")) return "92" + d.slice(1);
+  if(d.length === 10) return "92" + d;
+  return d;
+}
+// Step 86: remember (on this device) when a WhatsApp reminder was opened for an order, so the button reads "Remind again (sent 2:05 PM)"
+let reminded = {};
+try{ reminded = JSON.parse(localStorage.getItem("dueReminded") || "{}") || {}; }catch(e){ reminded = {}; }
+function markReminded(id){
+  reminded[id] = Date.now();
+  const keep = new Set((typeof orders !== "undefined" ? orders : []).map(x => String(x.id)));   // only today's orders are kept
+  Object.keys(reminded).forEach(k => { if(!keep.has(k) && String(k) !== String(id)) delete reminded[k]; });
+  try{ localStorage.setItem("dueReminded", JSON.stringify(reminded)); }catch(e){}
+}
+function remindLabel(o){
+  const t = reminded[o.id]; if(!t) return "Remind (WhatsApp)";
+  return "Remind again (sent " + new Date(t).toLocaleTimeString([], { hour:"numeric", minute:"2-digit" }) + ")";
+}
+function dueLink(o, due){
+  const n = waNumber(o.phone); if(!n) return "";
+  const shop = printers && printers.shopName ? " at " + printers.shopName : "";
+  const text = "Assalam o Alaikum" + (o.customer_name ? " " + o.customer_name : "") + ", a gentle reminder: " + money(due) + " is still due for your order #" + o.order_no + shop + ". Please pay when you can. Thank you!";
+  return "https://wa.me/" + n + "?text=" + encodeURIComponent(text);
+}
+// Step 87: Print list on the Not paid line: a plain A4/receipt-size page of the orders still owing money (what the screen shows, search box included)
+function printDueList(list){
+  const rows = list.slice().sort((a, b) => a.order_no - b.order_no).map(o => {
+    const due = Math.max(0, o.total - o.paid), who = [o.customer_name, o.phone].filter(Boolean).join(" ") || (o.table_no ? "Table " + o.table_no : "-");
+    return `<tr><td>#${o.order_no}</td><td>${esc(who)}</td><td style="text-align:right">${Math.round(o.total)}</td><td style="text-align:right"><b>${Math.round(due)}</b></td></tr>`;
+  }).join("");
+  const sum = list.reduce((a, o) => a + Math.max(0, o.total - o.paid), 0);
+  const html = `<html><head><meta charset="utf-8"><title>Not paid</title></head><body style="font-family:sans-serif;font-size:13px;margin:12px">
+    <h3 style="margin:0 0 4px">${esc((printers && printers.shopName) || "Shop")}: orders not paid</h3><div style="margin-bottom:8px">${esc(new Date().toLocaleString())}</div>
+    <table style="width:100%;border-collapse:collapse" border="1" cellpadding="4"><tr><th align="left">Order</th><th align="left">Customer</th><th align="right">Total</th><th align="right">Due</th></tr>${rows}
+    <tr><td colspan="3"><b>Still to collect (${list.length} ${list.length === 1 ? "order" : "orders"})</b></td><td style="text-align:right"><b>${Math.round(sum)}</b></td></tr></table></body></html>`;
+  const f = document.createElement("iframe");
+  f.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
+  document.body.appendChild(f);
+  f.contentDocument.open(); f.contentDocument.write(html); f.contentDocument.close();
+  setTimeout(() => { f.contentWindow.focus(); f.contentWindow.print(); setTimeout(() => f.remove(), 2000); }, 200);
+}
+// Step 88: on the Not paid line, which unpaid order is the oldest and how long ago it was placed (e.g. " · oldest #8, 3 h 20 min")
+function oldestDue(list){
+  let best = null, bt = Infinity;
+  list.forEach(o => { const t = Date.parse(o.created_at); if(t && t < bt){ bt = t; best = o; } });
+  if(!best) return "";
+  const m = Math.max(0, Math.floor((Date.now() - bt) / 60000));
+  return " · oldest #" + best.order_no + ", " + (m < 1 ? "just now" : m < 60 ? m + " min" : m < 1440 ? Math.floor(m / 60) + " h " + (m % 60) + " min" : Math.floor(m / 1440) + " d " + Math.floor((m % 1440) / 60) + " h");
+}
+function renderOrders(){
+  const canPay = POS.is("cashier");          // cashier + manager take payment and cancel
+  const open = orders.filter(o => !["completed","cancelled"].includes(o.status) || o.paid < o.total && o.status!=="cancelled");
+  $("open-count").textContent = open.length ? "(" + open.length + ")" : "";
+  // Step 59: search box. Number (12 or #12), name, phone digits (any way of writing it), table, rider or item.
+  const sq = ($("osearch").value || "").trim().toLowerCase().replace(/^#/, ""), sd = sq.replace(/\D/g, "");
+  // Step 67: quick filter buttons (All / Not paid / In kitchen / Ready) work together with the search box
+  const FIL = { all: () => true, unpaid: o => o.status !== "cancelled" && o.total > o.paid + 0.004, kitchen: o => ["new","preparing"].includes(o.status), ready: o => o.status === "ready", late: o => !!(waitInfo(o) && waitInfo(o).late) };   // Step 70: Late = the orders marked red "!"
+  // Step 71: red "N late" next to the Today's orders tab, so late orders show even while the New order tab is open
+  const lateN = showLate();
+  // Step 68: each filter button shows how many orders it holds (not affected by the search box)
+  const FNAME = { all:"All", unpaid:"Not paid", kitchen:"In kitchen", ready:"Ready", late:"Late" };
+  document.querySelectorAll("#ofil button").forEach(b => {
+    const f = b.dataset.f, n = orders.filter(FIL[f] || FIL.all).length;
+    b.classList.toggle("on", f === ofilter);
+    b.innerHTML = esc(FNAME[f] || f) + (n ? ` <span class="fc">${n}</span>` : "");
+  });
+  let base = orders.filter(FIL[ofilter] || FIL.all);
+  if(ofilter === "unpaid") base = base.slice().sort((a, b) => (Date.parse(a.created_at) || 0) - (Date.parse(b.created_at) || 0) || a.order_no - b.order_no);   // Step 89: oldest unpaid order first
+  const shown = !sq ? base : base.filter(o =>
+    String(o.order_no) === sq || (sd.length >= 3 && (pd => pd.includes(sd) || (sd.length >= 7 && pd.includes(sd.slice(-10))))(String(o.phone || "").replace(/\D/g, ""))) ||
+    [o.customer_name, o.table_no, o.rider_name, o.address, ...(o.items || []).map(i => i.item_name)].some(v => v && String(v).toLowerCase().includes(sq)));
+  window.lastShown = shown;   // Step 87
+  // Step 84: on the Not paid filter, one line with how much money is still to collect from the orders listed (follows the search box)
+  { const sm = $("osum"), owed = ofilter === "unpaid" ? shown.reduce((a, o) => a + Math.max(0, o.total - o.paid), 0) : 0;
+    sm.style.display = owed > 0 ? "" : "none"; sm.innerHTML = owed > 0 ? esc("Still to collect: " + money(owed) + " from " + shown.length + (shown.length === 1 ? " order" : " orders") + oldestDue(shown)) + ' <button class="ghost" id="osumPrint" style="margin-left:8px;font-size:13px;padding:4px 10px">Print list</button>' : ""; }
+  $("olist").innerHTML = shown.length ? shown.map(o => {
+    const due = Math.max(0, o.total - o.paid);
+    const where = o.type==="dine-in" ? (o.table_no ? "Table "+esc(o.table_no) : "Dine-in") : o.type==="takeaway" ? "Takeaway" : "Delivery";
+    const cancelled = o.status === "cancelled";
+    const canEdit = ["new","preparing","ready","served"].includes(o.status);
+    const held = (o.pay_summary || []).reduce((a,p) => a + p.net, 0);
+    const split = (o.pay_summary || []).filter(p => p.tendered > 0);
+    const mgr = POS.is();
+    return `<div class="ord">
+      <div class="h"><span><span class="no">#${o.order_no}</span> ${where}${o.created_by ? ` <small style="color:var(--muted)">by ${esc(o.created_by)}</small>` : ""}${o.edit_count ? `<span class="tag">edited ${o.edit_count}×</span>` : ""}${o.rider_name && o.delivery_status ? `<span class="tag" style="background:#d6e6fa;color:#12427a">${esc(o.rider_name)} · ${o.delivery_status}</span>` : ""}</span><span><span class="badge ${o.status}">${o.status}</span>${waitTag(o)}</span></div>
+      ${showDt ? orderDetail(o) : shortItems(o)}
+      <div>Total <b>${money(o.total)}</b> · Paid ${money(o.paid)} ${!cancelled && due>0 ? `· <span class="due">Due ${money(due)}</span>`:""}</div>
+      ${split.length > 1 ? `<div class="it" style="margin:2px 0 0">${split.map(p => esc(p.method) + " " + money(p.tendered)).join(" + ")}</div>` : ""}
+      ${o.refunded > 0 ? `<div class="linebad">Refunded ${money(o.refunded)}</div>` : ""}
+      <div class="acts" style="margin-top:8px">
+        ${canPay && !cancelled && due>0 ? `<button class="pay" data-a="pay" data-id="${o.id}">Take payment</button>`:""}
+        ${canEdit ? `<button data-a="edit" data-id="${o.id}">Edit</button>`:""}
+        ${o.status==="ready" ? `<button data-a="served" data-id="${o.id}">Served</button>`:""}
+        ${!cancelled && due>0 && dueLink(o, due) ? `<a class="ghost" data-remind="${o.id}" href="${dueLink(o, due)}" target="_blank" rel="noopener" style="display:inline-block;color:inherit;text-decoration:none;padding:8px 12px;border:1px solid var(--line,#ccc);border-radius:8px">${esc(remindLabel(o))}</a>`:""}
+        ${canPay && !cancelled && o.phone && (o.paid || 0) === 0 ? `<button data-a="loyal" data-id="${o.id}">${/Loyalty reward/.test(o.discount_reason || "") ? "Undo reward" : "Loyalty"}</button>` : ""}
+        ${canPay && !cancelled && (o.paid || 0) === 0 ? `<button data-a="promo" data-id="${o.id}">${/Promo [A-Z0-9_-]+/.test(o.discount_reason || "") ? "Remove promo" : "Promo"}</button>` : ""}
+        <button data-a="track" data-id="${o.id}">Track</button>
+        <button data-a="print" data-id="${o.id}">Print bill</button>
+        ${!cancelled ? `<button data-a="kprint" data-id="${o.id}">Kitchen slip</button>`:""}
+        ${canPay && !cancelled && o.status!=="completed" && held<=0.001 && (o.paid===0 || mgr) ? `<button data-a="cancel" data-id="${o.id}">Cancel</button>`:""}
+        ${canPay && !cancelled && held>0.001 ? `<button class="refund" data-a="refund" data-id="${o.id}">Refund / cancel</button>`:""}
+      </div></div>`;
+  }).join("") : `<div class="empty">${!orders.length ? "No orders yet today" : sq ? "No order matches \"" + esc(sq) + "\"" : "No orders in this list"}</div>`;
+}
+// Step 115: after a NEW order is placed, a short confirmation with the order number, every item with its price and the total,
+// so it can be read back to the customer. OK (or a tap outside, or 15 seconds) closes it; the order itself is not touched.
+function showPlaced(o){
+  try{
+    $("plTitle").textContent = "Order #" + o.order_no + " placed";
+    $("plBody").innerHTML = orderDetail(o);
+    $("plTotal").textContent = money(o.total);
+    $("plOk").onclick = () => placedDlg.close();
+    $("plPrint").onclick = () => { placedDlg.close(); printOrder(o); };
+    placedDlg.onclick = e => { if(e.target === placedDlg) placedDlg.close(); };
+    clearTimeout(showPlaced.h); showPlaced.h = setTimeout(() => { if(placedDlg.open) placedDlg.close(); }, 15000);
+    if(!placedDlg.open) placedDlg.showModal();
+  }catch(e){}
+}
+// Step 116: Full detail / Short toggle for the Today's orders list (remembered on this device). Short is the old one-line list of items,
+// handy when many orders are open; full detail (Step 114) stays the default. Only changes how the list is drawn.
+let showDt = true; try{ showDt = localStorage.getItem("ordDetail") !== "0"; }catch(e){}
+function shortItems(o){
+  const its = o.items || [], kids = id => its.filter(c => id != null && c.parent_id === id && c.qty > 0).map(c => c.part ? " [" + (c.share > 0 && c.share < 1 ? "½ " : c.qty + "× ") + esc(c.item_name) + "]" : " + " + esc(c.item_name)).join("");
+  return `<div class="it">${its.filter(i => i.qty > 0 && !i.parent_id).map(i => `${i.qty}× ${esc(i.item_name)}${i.size && i.size !== "Regular" ? " (" + esc(i.size) + ")" : ""}${kids(i.id)}`).join(", ")}</div>`;
+}
+function paintDtBtn(){ $("dtBtn").textContent = showDt ? "Items: full detail (tap for short)" : "Items: short (tap for full detail)"; }
+paintDtBtn();
+$("dtBtn").onclick = () => { showDt = !showDt; try{ localStorage.setItem("ordDetail", showDt ? "1" : "0"); }catch(e){} paintDtBtn(); renderOrders(); };
+// Step 114: the detail of one order for the Today's orders list: every item on its own line with its price, the item notes,
+// the discount / delivery charge when there are any, and who it is for (name, phone, address, order note). Reads the order only.
+function orderDetail(o){
+  const sizeOf = i => i.size && i.size !== "Regular" ? " (" + esc(i.size) + ")" : "";
+  const lines = (o.items || []).filter(i => i.qty > 0).map(i => i.part
+    ? `<div class="ln" style="padding-left:14px;color:#6b5f56"><span>• ${i.share > 0 && i.share < 1 ? "½ " + esc(i.item_name) : i.qty + "× " + esc(i.item_name) + sizeOf(i)}</span><span></span></div>`   // Step 241: inside a deal (242: ½)
+    : i.parent_id
+    ? `<div class="ln" style="padding-left:14px;color:#2e6b3f"><span>+ ${esc(i.item_name)}</span><span>${Math.round(i.line_total)}</span></div>`   // Step 240: extra
+    : `<div class="ln"><span>${i.qty}× ${esc(i.item_name)}${sizeOf(i)}</span><span>${Math.round(i.line_total)}</span></div>` +
+    (i.note ? `<div class="nt">${esc(i.note)}</div>` : "")).join("");
+  const sums = [];
+  if(o.discount > 0) sums.push(`<div class="sm"><span>Discount${o.discount_reason ? " (" + esc(o.discount_reason) + ")" : ""}</span><span>-${Math.round(o.discount)}</span></div>`);
+  if(o.delivery_fee > 0) sums.push(`<div class="sm"><span>Delivery charge</span><span>${Math.round(o.delivery_fee)}</span></div>`);
+  const who = [o.customer_name, o.phone, o.address, o.note ? "Note: " + o.note : ""].filter(v => v && String(v).trim()).map(v => esc(String(v).trim())).join(" · ");
+  const t = o.created_at ? new Date(o.created_at) : null;
+  const when = t && !isNaN(t) ? t.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+  // Step 118: how a paid order was paid when it was one method (several methods are already listed under the Total line)
+  const pm = (o.pay_summary || []).filter(p => p.tendered > 0);
+  if(pm.length === 1 && o.status !== "cancelled") sums.push(`<div class="sm"><span>Paid by ${esc(pm[0].method)}</span><span>${Math.round(pm[0].applied)}</span></div>`);
+  // Step 117: changes made to this order that the kitchen has not marked "Seen" yet (up to the last 5), so the cashier knows the kitchen still has to notice them
+  const chg = (o.kitchen_changes || []).slice(-5).map(c => `<div class="sm" style="color:#9a2514"><span>${esc(c)}</span></div>`).join("");
+  const chgBox = chg ? `<div class="sm" style="color:#9a2514;font-weight:700"><span>Changed, kitchen not marked Seen yet:</span></div>${chg}` : "";
+  return `<div class="dt">${lines || '<div class="sm">(no items)</div>'}${sums.join("")}${chgBox}${who || when ? `<div class="who">${[when, who].filter(Boolean).join(" · ")}</div>` : ""}</div>`;
+}
+$("osearch").oninput = renderOrders;
+// Step 73: the tap also unlocks sound in the browser (browsers only allow beeps after a tap)
+paintLateBtn();
+$("lateBtn").onclick = () => { lateSound = !lateSound; if(!lateSound){ snoozeUntil = 0; saveSnooze(); } try{ localStorage.setItem("lateSound", lateSound ? "1" : "0"); }catch(e){} paintLateBtn(); if(lateSound){ lateBeep(); toast("Late alert on: a beep when an order becomes late"); } else toast("Late alert off"); };
+$("lateLevel").onchange = () => { const v = $("lateLevel").value; if(LATE_LEVELS[v]){ lateLevel = v; try{ localStorage.setItem("lateLevel", v); }catch(e){} lateSeen = null; renderOrders(); toast("Orders count as late after " + LATE_LEVELS[v].kitchen + " min in kitchen / " + LATE_LEVELS[v].ready + " min ready (this device)"); } };
+// Step 83: Test plays a sample alert (works even while snoozed, nothing is saved, no order is touched)
+$("testBtn").onclick = () => { lateBeep(); try{ if(navigator.vibrate) navigator.vibrate([250, 120, 250]); }catch(e){} toast("TEST: Late: #12 kitchen 35m | Still late: #15 ready 22m", true); };
+$("snoozeLen").onchange = () => { const v = Number($("snoozeLen").value); if([15,30,60].includes(v)){ snoozeMin = v; try{ localStorage.setItem("lateSnoozeMin", String(v)); }catch(e){} } paintLateBtn(); };
+$("snoozeBtn").onclick = () => { if(snoozeUntil > Date.now()){ snoozeUntil = 0; saveSnooze(); toast("Snooze ended: late alerts are on again"); } else { snoozeUntil = Date.now() + snoozeMin * 60000; saveSnooze(); toast("Late alerts snoozed for " + snoozeMin + " minutes (late orders still show in red)"); } paintLateBtn(); showLate(); };
+setInterval(() => { if(typeof orders === "undefined" || !orders.length) return; if(document.hidden) showLate(); else renderOrders(); }, 60000);   // Step 72: a hidden tab only refreshes the late count/title   // Step 69: keep the waiting minutes fresh
+$("ofil").onclick = e => { const b = e.target.closest("button"); if(!b) return; ofilter = b.dataset.f; renderOrders(); };
+$("osum").onclick = e => { if(e.target.id === "osumPrint") printDueList((window.lastShown || []).filter(o => o.status !== "cancelled" && o.total > o.paid + 0.004)); };   // Step 87
+$("olist").onclick = async e => {
+  const ra = e.target.closest("a[data-remind]"); if(ra){ markReminded(ra.dataset.remind); setTimeout(renderOrders, 300); return; }   // Step 86: the link still opens WhatsApp
+  const b = e.target.closest("button"); if(!b) return;
+  const o = orders.find(x => x.id == b.dataset.id); if(!o) return;
+  try{
+    if(b.dataset.a === "track") return openTrack(o);   // Step 244
+    if(b.dataset.a === "promo"){                          // Step 251
+      if(/Promo [A-Z0-9_-]+/.test(o.discount_reason || "")){ if(!confirm("Remove the promo code from this order?")) return; await api(`/api/orders/${o.id}/promo`, { method:"DELETE" }); toast("Promo removed"); return loadOrders(); }
+      const code = prompt(`Promo code for order #${o.order_no}:`); if(!code || !code.trim()) return;
+      const r = await api(`/api/orders/${o.id}/promo`, { method:"POST", body:{ code: code.trim() } });
+      toast(`Code ${code.trim().toUpperCase()}: ${money(r.discount - (o.discount || 0))} off. New total ${money(r.total)}`); return loadOrders();
+    }
+    if(b.dataset.a === "loyal"){                          // Step 250
+      if(/Loyalty reward/.test(o.discount_reason || "")){ if(!confirm("Take the loyalty reward off this order? The stamps go back to the customer.")) return; await api(`/api/orders/${o.id}/loyalty`, { method:"DELETE" }); toast("Reward removed"); return loadOrders(); }
+      const c = await api("/api/loyalty/card?phone=" + encodeURIComponent(o.phone));
+      if(!c.on) return toast("Loyalty is switched off (Customers page, manager).", true);
+      if(!c.rewards) return toast(`${c.stamps} of ${c.target} stamps: ${c.toNext} more for the reward.`);
+      if(!confirm(`Customer has ${c.stamps} stamps. Use ${c.target} of them for ${money(c.value)} off order #${o.order_no}?`)) return;
+      await api(`/api/orders/${o.id}/loyalty`, { method:"POST", body:{} }); toast("Loyalty reward used"); return loadOrders();
+    }
+    if(b.dataset.a === "print") return printOrder(o);
+    if(b.dataset.a === "kprint") return kitchenReprint(o);
+    if(b.dataset.a === "edit") return startEdit(o);
+    if(b.dataset.a === "refund") return openRefund(o);
+    if(b.dataset.a === "pay") return openPay(o);
+    if(b.dataset.a === "served") await api(`/api/orders/${o.id}/status`, { method:"PATCH", body:{status:"served"} });
+    if(b.dataset.a === "cancel"){ const why = prompt("Cancel order #"+o.order_no+"?\nWhy? (optional, e.g. customer left, wrong order)\nPress OK to cancel it, Cancel to keep it.", "");
+      if(why === null) return;
+      await api(`/api/orders/${o.id}/status`, { method:"PATCH", body:{status:"cancelled", reason:why} }); }
+    loadOrders();
+  }catch(err){ toast(err.message, true); }
+};
+
+/* ---------- payment (one method, or split between several) ---------- */
+const METHOD_NAMES = { cash:"Cash", card:"Card", easypaisa:"Easypaisa / JazzCash", bank:"Bank transfer" };
+const methodOpts = sel => Object.entries(METHOD_NAMES).map(([k,v]) => `<option value="${k}" ${k===sel?"selected":""}>${v}</option>`).join("");
+let payer = null, splitPlan = null;
+function openPay(o){
+  payingId = o.id; payer = null; splitPlan = null; const due = o.total - o.paid;
+  $("payTitle").textContent = "Order #" + o.order_no;
+  $("payInfo").textContent = "Amount due: " + money(due);
+  payParts = [{ amount: due, method:"cash" }];
+  $("splitBox").style.display = "none"; $("spList").innerHTML = ""; $("splitBtn").style.display = "";
+  renderPayRows(); updateChange(); if(!payDlg.open) payDlg.showModal();
+  const first = $("payRows").querySelector("input"); if(first) first.select();
+  if(o.split || (o.payers || []).length) openSplit(o, true);      // a split was already started: show the people again
+}
+/* ---- split the bill between people ---- */
+const spOrder = () => orders.find(x => x.id === payingId);
+function spItemsHtml(o, assign){
+  const n = Math.max(2, Math.min(12, +$("spN").value || 2));
+  return o.items.map(i => `<div style="display:flex;gap:6px;align-items:center;margin:3px 0"><span style="flex:1">${i.qty}× ${esc(i.item_name)}${i.size && i.size !== "Regular" ? " (" + esc(i.size) + ")" : ""}</span>
+    <select data-it="${i.id}">${Array.from({length:n}, (_, k) => `<option value="${k}" ${(assign[i.id] ?? 0) == k ? "selected" : ""}>Person ${k+1}</option>`).join("")}</select></div>`).join("");
+}
+function openSplit(o, restore){
+  $("splitBox").style.display = ""; $("splitBtn").style.display = "none";
+  const cfg = restore && o.split ? o.split : { mode:"equal", people:2, assign:{} };
+  $("spMode").value = cfg.mode; $("spN").value = cfg.people;
+  $("spItems").style.display = cfg.mode === "items" ? "" : "none"; $("spItems").innerHTML = spItemsHtml(o, cfg.assign || {});
+  if(restore) loadPlan();
+}
+async function loadPlan(){
+  try{ const p = await api(`/api/orders/${payingId}/split`); splitPlan = p.cfg ? p : null; }catch(err){ splitPlan = null; toast(err.message, true); }
+  renderPlan();
+}
+function renderPlan(){
+  const p = splitPlan; if(!p){ $("spList").innerHTML = ""; return; }
+  $("spList").innerHTML = p.people.map(x => `<div style="display:flex;gap:8px;align-items:center;padding:5px 0;border-top:1px solid var(--line)">
+    <b>${esc(x.payer)}</b><span style="flex:1;color:var(--muted)">share ${money(x.share)}${x.paid > 0 ? " · paid " + money(x.paid) : ""}</span>
+    ${x.due > 0 ? `<button class="primary" style="padding:8px 12px" data-pay="${esc(x.payer)}">Pay ${money(x.due)}</button>` : `<span style="color:#2f8f4e;font-weight:700">✓ Paid</span>`}</div>`).join("");
+}
+$("splitBtn").onclick = () => openSplit(spOrder(), false);
+$("spMode").onchange = () => { const o = spOrder(); $("spItems").style.display = $("spMode").value === "items" ? "" : "none"; $("spItems").innerHTML = spItemsHtml(o, {}); };
+$("spN").onchange = () => { if($("spMode").value === "items") $("spItems").innerHTML = spItemsHtml(spOrder(), {}); };
+$("spGo").onclick = async () => {
+  const mode = $("spMode").value, assign = {};
+  if(mode === "items") $("spItems").querySelectorAll("select[data-it]").forEach(s => assign[s.dataset.it] = +s.value);
+  try{
+    splitPlan = await api(`/api/orders/${payingId}/split`, { method:"POST", body:{ mode, people:+$("spN").value, assign } });
+    payer = null; renderPlan(); await loadOrders();
+  }catch(err){ toast(err.message, true); }
+};
+$("spList").onclick = e => {
+  const b = e.target.closest("button[data-pay]"); if(!b) return;
+  const x = splitPlan.people.find(p => p.payer === b.dataset.pay); payer = x.payer;
+  $("payInfo").textContent = x.payer + " pays: " + money(x.due) + "  (bill still due: " + money(payDueTotal()) + ")";
+  payParts = [{ amount: x.due, method:"cash" }]; renderPayRows(); updateChange();
+  const first = $("payRows").querySelector("input"); if(first) first.select();
+};
+function renderPayRows(){
+  $("payRows").innerHTML = payParts.map((p,i) => `<div class="payrow">
+    <input type="number" min="0" inputmode="decimal" data-i="${i}" value="${p.amount || ""}" placeholder="Amount" aria-label="Amount ${i+1}">
+    <select data-i="${i}" aria-label="Method ${i+1}">${methodOpts(p.method)}</select>
+    ${payParts.length > 1 ? `<button data-rm="${i}" aria-label="Remove">×</button>` : "<span></span>"}</div>`).join("");
+  $("payAdd").style.display = payParts.length >= 4 ? "none" : "";
+}
+function payDueTotal(){ const o = orders.find(x => x.id === payingId); return o ? o.total - o.paid : 0; }
+function payDue(){ if(payer && splitPlan){ const x = splitPlan.people.find(p => p.payer === payer); if(x) return Math.min(x.due, payDueTotal()); } return payDueTotal(); }
+function updateChange(){
+  const due = payDue();
+  const given = payParts.reduce((a,p) => a + (+p.amount || 0), 0);
+  const cash = payParts.filter(p => p.method === "cash").reduce((a,p) => a + (+p.amount || 0), 0);
+  const el = $("payChange"); el.style.color = "";
+  if(given - cash > due + 0.001){ el.style.color = "#a3271a"; el.textContent = "Card / Easypaisa / bank cannot be more than " + money(due) + ". Only cash gives change."; }
+  else el.textContent = given >= due ? "Change to return: " + money(given - due) : given > 0 ? "Still due after this: " + money(due - given) : "";
+  $("payOk").disabled = !(given > 0) || given - cash > due + 0.001;
+}
+$("payRows").oninput = e => { const i = e.target.dataset.i; if(i === undefined) return;
+  if(e.target.tagName === "SELECT") payParts[i].method = e.target.value; else payParts[i].amount = e.target.value;
+  updateChange(); };
+$("payRows").onclick = e => { const b = e.target.closest("button[data-rm]"); if(!b) return; payParts.splice(+b.dataset.rm, 1); renderPayRows(); updateChange(); };
+$("payAdd").onclick = () => {
+  const due = payDue(), given = payParts.reduce((a,p) => a + (+p.amount || 0), 0);
+  const used = payParts.map(p => p.method), next = Object.keys(METHOD_NAMES).find(m => !used.includes(m)) || "cash";
+  payParts.push({ amount: Math.max(0, due - given) || "", method: next }); renderPayRows(); updateChange();
+};
+$("payOk").onclick = async () => {
+  const payments = payParts.map(p => ({ amount:+p.amount, method:p.method })).filter(p => p.amount > 0);
+  if(!payments.length) return toast("Enter the amount received", true);
+  try{
+    const r = await api(`/api/orders/${payingId}/pay`, { method:"POST", body:{ payments, ...(payer ? { payer } : {}) } });
+    toast(r.change > 0 ? "Paid. Return change " + money(r.change) : "Payment saved");
+    await loadOrders();
+    const left = r.total - r.paid;
+    if(payer && left > 0.001){                      // more people still have to pay: stay on the split
+      payer = null; $("payInfo").textContent = "Amount due: " + money(left); payParts = [{ amount:"", method:"cash" }]; renderPayRows(); updateChange(); await loadPlan(); return;
+    }
+    payDlg.close();
+    if(confirm("Print receipt?")) printOrder(orders.find(x => x.id === payingId) || r);
+  }catch(err){ toast(err.message, true); }
+};
+
+/* ---------- refund (manager) ---------- */
+function openRefund(o){
+  refundId = o.id;
+  const avail = (o.pay_summary || []).filter(p => p.net > 0.001);
+  $("rfTitle").textContent = "Refund order #" + o.order_no;
+  $("rfInfo").textContent = "Money held: " + avail.map(p => p.method + " " + money(p.net)).join(", ");
+  $("rfMethod").innerHTML = avail.map(p => `<option value="${p.method}" data-max="${p.net}">${METHOD_NAMES[p.method] || p.method} (up to ${money(p.net)})</option>`).join("");
+  $("rfAmt").value = avail.length ? avail[0].net : ""; $("rfWhy").value = ""; $("rfPin").value = ""; $("rfPinRow").style.display = POS.is() ? "none" : ""; $("rfCancel").checked = false; syncRefund(); rfDlg.showModal();
+}
+function syncRefund(){
+  const c = $("rfCancel").checked, o = orders.find(x => x.id === refundId);
+  $("rfAmt").disabled = $("rfMethod").disabled = c;
+  const held = o ? (o.pay_summary || []).reduce((a,p) => a + p.net, 0) : 0;
+  $("rfNote").textContent = c ? "Everything held (" + money(held) + ") is given back and the order is cancelled." : "";
+}
+$("rfCancel").onchange = syncRefund;
+$("rfMethod").onchange = () => { $("rfAmt").value = $("rfMethod").selectedOptions[0].dataset.max; };
+$("rfOk").onclick = async () => {
+  const reason = $("rfWhy").value.trim(); if(reason.length < 2) return toast("Write the reason", true);
+  const cancel = $("rfCancel").checked, pin = $("rfPin").value.trim();
+  if(!POS.is() && !pin) return toast("The manager must type his PIN", true);
+  if(!confirm(cancel ? "Refund everything and cancel this order?" : "Give back " + money(+$("rfAmt").value) + "?")) return;
+  try{
+    await api(`/api/orders/${refundId}/refund`, { method:"POST", body: { ...(cancel ? { cancel:true, reason } : { amount:+$("rfAmt").value, method:$("rfMethod").value, reason }), ...(pin ? { manager_pin: pin } : {}) } });
+    rfDlg.close(); toast("Refund saved"); await loadOrders();
+  }catch(err){ toast(err.message, true); }
+};
+
+async function kitchenReprint(o){
+  if(!printers.kitchen.ip && !Slip.hasLocal("kitchen")) return toast("Kitchen printer is not set (manager: Printers button, or Bluetooth in the phone settings)", true);
+  try{
+    if(pictureSlips()){
+      const fresh = await api("/api/orders/" + o.id);
+      await Slip.print("kitchen", fresh, printers, { reprint:true, reprintOrder:o.id });
+    } else await api(`/api/orders/${o.id}/print`, { method:"POST", body:{ target:"kitchen" } });
+    toast("Kitchen slip sent again"); }
+  catch(err){ toast(err.message, true); }
+}
+
+/* ---------- receipt (browser print dialog) ---------- */
+function printReceipt(o, kitchenSlip){
+  const rows = o.items.map(i => `<tr><td>${i.part ? "&nbsp;&nbsp;- " + (i.share > 0 && i.share < 1 ? "½ " + esc(i.item_name) : i.qty + "× " + esc(i.item_name) + (i.size&&i.size!=="Regular"?" ("+esc(i.size)+")":"")) : i.parent_id ? "&nbsp;&nbsp;+ " + esc(i.item_name) : i.qty + "× " + esc(i.item_name) + (i.size&&i.size!=="Regular"?" ("+esc(i.size)+")":"")}</td><td style="text-align:right">${i.part ? "" : Math.round(i.line_total)}</td></tr>`).join("");
+  const html = `<html><body style="font-family:monospace;width:280px;margin:0 auto;font-size:13px">
+    <h3 style="text-align:center;margin:6px 0">${esc((printers && printers.shopName) || "Pizza Shop")}</h3>
+    <div style="text-align:center">Order #${o.order_no} · ${esc(o.type)}${o.table_no?" · Table "+esc(o.table_no):""}<br>${new Date(o.created_at).toLocaleString()}</div>
+    <hr><table style="width:100%">${rows}</table><hr>
+    <div style="display:flex;justify-content:space-between"><span>Subtotal</span><span>${Math.round(o.subtotal)}</span></div>
+    ${o.discount>0?`<div style="display:flex;justify-content:space-between"><span>Discount</span><span>-${Math.round(o.discount)}</span></div>`:""}
+    ${o.delivery_fee>0?`<div style="display:flex;justify-content:space-between"><span>Delivery charge</span><span>${Math.round(o.delivery_fee)}</span></div>`:""}
+    <div style="display:flex;justify-content:space-between;font-weight:bold;font-size:15px"><span>Total</span><span>${Math.round(o.total)}</span></div>
+    ${o.paid>0 ? ((o.payers||[]).length ? o.payers.map(p=>`<div style="display:flex;justify-content:space-between"><span>${esc(p.payer)} (${esc(p.methods.join("/"))})</span><span>${Math.round(p.amount)}</span></div>`).join("") : (o.pay_summary||[]).filter(p=>p.tendered>0).length>1
+      ? (o.pay_summary||[]).filter(p=>p.tendered>0).map(p=>`<div style="display:flex;justify-content:space-between"><span>Paid (${esc(p.method)})</span><span>${Math.round(p.tendered)}</span></div>`).join("")
+      : `<div style="display:flex;justify-content:space-between"><span>Paid</span><span>${Math.round(o.paid)}</span></div>`) : ""}
+    ${o.paid>o.total?`<div style="display:flex;justify-content:space-between"><span>Change</span><span>${Math.round(o.paid-o.total)}</span></div>`:""}
+    ${o.refunded>0?`<div style="display:flex;justify-content:space-between"><span>Refunded</span><span>-${Math.round(o.refunded)}</span></div>`:""}
+    <p style="text-align:center">Thank you!</p></body></html>`;
+  const f = document.createElement("iframe");
+  f.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
+  document.body.appendChild(f);
+  f.contentDocument.open(); f.contentDocument.write(html); f.contentDocument.close();
+  f.onload = () => {};
+  setTimeout(() => { f.contentWindow.focus(); f.contentWindow.print(); setTimeout(()=>f.remove(), 2000); }, 200);
+}
+
+
+/* ---------- printers ---------- */
+let printers = { kitchen:{ip:""}, receipt:{ip:""}, autoKitchen:true, autoReceipt:false, slipMode:"text" };
+let quickNotes = [];
+let tablesData = { configured:false, tables:[], extras:[] };
+async function loadTables(){ try{ const was = JSON.stringify(tablesData); tablesData = await api("/api/tables"); if(was !== JSON.stringify(tablesData) && type === "dine-in") renderFields(); }catch(e){} }
+async function loadQuickNotes(){ try{ quickNotes = (await api("/api/settings/quicknotes")).notes; }catch(e){} }
+const pictureSlips = () => printers.slipMode === "image" || Slip.hasLocal("kitchen") || Slip.hasLocal("receipt");   // Bluetooth slips are always pictures
+async function pictureSlip(kind, o, opts, ip){
+  if(!ip && !Slip.hasLocal(kind === "receipt" ? "receipt" : "kitchen")) return;
+  try{ await Slip.print(kind, o, printers, opts); }catch(err){ toast("Slip: " + err.message, true); }
+}
+function openQuickNotes(i){
+  $("qnTitle").textContent = "Notes for " + cart[i].name;
+  $("qnChips").innerHTML = quickNotes.length ? quickNotes.map(n => `<button data-n="${esc(n)}" dir="auto">${esc(n)}</button>`).join("") : `<div class="empty">No quick notes yet. A manager can add them in Printers.</div>`;
+  $("qnChips").onclick = e => { const b = e.target.closest("button"); if(!b) return;
+    cart[i].note = cart[i].note ? cart[i].note + ", " + b.dataset.n : b.dataset.n; qnDlg.close(); renderCart(); };
+  qnDlg.showModal();
+}
+// Step 128: the shop name (Printers > Shop name) is shown next to "Cashier" in the header and in the browser tab title.
+function paintShop(){ try{ const n = String((printers && printers.shopName) || "").trim(); $("hdrShop").innerHTML = (shopLogoAt ? `<img src="/api/shop/logo.png?v=${encodeURIComponent(shopLogoAt)}" alt="" style="height:22px;vertical-align:middle;border-radius:4px;background:#fff;margin-right:6px">` : "") + (n ? "· " + esc(n) : ""); document.title = n ? "Cashier · " + n : "Cashier"; }catch(e){} }
+async function loadPrinters(){ try{ printers = await api("/api/settings/printers"); }catch(e){} paintShop(); }
+async function printOrder(o){
+  // bill printer set -> thermal printer, otherwise the browser print dialog
+  if(printers.receipt.ip || Slip.hasLocal("receipt")){
+    try{
+      if(pictureSlips()) await Slip.print("receipt", o, printers); else await api(`/api/orders/${o.id}/print`, { method:"POST", body:{ target:"receipt" } });
+      toast("Bill sent to printer"); }
+    catch(err){ toast(err.message, true); }
+  } else printReceipt(o);
+}
+function fillPrinterForm(){
+  $("pr-kip").value = printers.kitchen.ip || ""; $("pr-rip").value = printers.receipt.ip || "";
+  $("pr-w").value = printers.width || 42; $("pr-name").value = printers.shopName || "";
+  $("pr-addr").value = printers.shopAddress || ""; $("pr-phone").value = printers.shopPhone || ""; $("pr-foot").value = printers.footer || "";
+  $("pr-ak").checked = !!printers.autoKitchen; $("pr-ar").checked = !!printers.autoReceipt;
+  $("pr-mode").value = printers.slipMode === "image" ? "image" : "text"; $("pr-qn").value = quickNotes.join("\n");
+  $("pr-logoBill").checked = printers.logoOnBill !== false; showLogo();
+}
+// Step 264: the shop logo
+let shopLogoAt = null;
+async function showLogo(){
+  try{ shopLogoAt = (await (await fetch("/api/shop")).json()).logo || null; }catch(e){}
+  const img = $("pr-logoImg");
+  img.style.display = shopLogoAt ? "" : "none"; $("pr-logoNone").style.display = shopLogoAt ? "none" : ""; $("pr-logoDel").style.display = shopLogoAt ? "" : "none";
+  if(shopLogoAt) img.src = "/api/shop/logo.png?v=" + encodeURIComponent(shopLogoAt);
+  paintShop();
+}
+$("pr-logoFile").onchange = async (ev) => {
+  const f = ev.target.files[0]; ev.target.value = ""; if(!f) return;
+  try{
+    const l = await LogoTool.make(f);
+    const box = $("pr-logoDots"); box.innerHTML = ""; l.preview.style.cssText = "max-width:100%;border:1px dashed #bbb;background:#fff"; box.appendChild(l.preview); $("pr-logoPrev").style.display = "";
+    await api("/api/settings/logo", { method:"PUT", body:{ png:l.png, raster:l.raster } });
+    toast("Logo saved"); showLogo();
+  }catch(err){ toast(err.message, true); }
+};
+showLogo();   // the header shows the logo from the start
+$("pr-logoDel").onclick = async () => { if(!confirm("Remove the shop logo?")) return; try{ await api("/api/settings/logo", { method:"DELETE" }); $("pr-logoPrev").style.display = "none"; toast("Logo removed"); showLogo(); }catch(err){ toast(err.message, true); } };
+function readPrinterForm(){
+  return { kitchen:{ ip:$("pr-kip").value.trim() }, receipt:{ ip:$("pr-rip").value.trim() }, width:+$("pr-w").value,
+    shopName:$("pr-name").value, shopPhone:$("pr-phone").value, shopAddress:$("pr-addr").value, footer:$("pr-foot").value,
+    autoKitchen:$("pr-ak").checked, autoReceipt:$("pr-ar").checked, slipMode:$("pr-mode").value, logoOnBill:$("pr-logoBill").checked };
+}
+$("prBtn").onclick = async () => { await loadPrinters(); fillPrinterForm(); prDlg.showModal(); };
+$("pr-save").onclick = async () => {
+  try{ printers = await api("/api/settings/printers", { method:"PUT", body:readPrinterForm() });
+       quickNotes = (await api("/api/settings/quicknotes", { method:"PUT", body:{ notes:$("pr-qn").value.split("\n") } })).notes;
+       paintShop(); toast("Printer settings saved"); prDlg.close(); }
+  catch(err){ toast(err.message, true); }
+};
+async function testPrint(target){
+  try{ printers = await api("/api/settings/printers", { method:"PUT", body:readPrinterForm() });   // test with what is typed
+       if(pictureSlips()) await Slip.print("test", null, printers, { target: target === "receipt" ? "receipt" : "kitchen" });
+       else await api("/api/print/test", { method:"POST", body:{ target } });
+       toast("Test sent to " + target + " printer"); }
+  catch(err){ toast(err.message, true); }
+}
+$("pr-tk").onclick = () => testPrint("kitchen");
+$("pr-tr").onclick = () => testPrint("receipt");
+
+
+/* ---------- backup ---------- */
+async function loadBackupList(){
+  const list = await api("/api/backup/list");
+  $("bk-list").innerHTML = list.length ? list.map(f =>
+    `<div style="display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px solid var(--line)">
+      <span>${esc(f.name.replace("pizza-","").replace(".db","").replace("_"," "))}${f.auto?"":" (manual)"} · ${Math.max(1,Math.round(f.size/1024))} KB</span>
+      <a href="${POS.link("/api/backup/download/" + encodeURIComponent(f.name))}" download>Download</a></div>`).join("")
+    : `<div class="empty">No backups yet</div>`;
+}
+$("bkBtn").onclick = async () => {
+  try{
+    const c = await api("/api/settings/backup");
+    $("bk-on").checked = c.enabled; $("bk-time").value = c.time; $("bk-keep").value = c.keepDays; $("bk-extra").value = c.extraFolder || "";
+    $("bk-where").textContent = "Saved in: " + c.folderInUse;
+    await loadBackupList(); bkDlg.showModal();
+  }catch(err){ toast(err.message, true); }
+};
+$("bk-save").onclick = async () => {
+  try{ await api("/api/settings/backup", { method:"PUT", body:{ enabled:$("bk-on").checked, time:$("bk-time").value, keepDays:+$("bk-keep").value, extraFolder:$("bk-extra").value.trim() } });
+       toast("Backup settings saved"); }
+  catch(err){ toast(err.message, true); }
+};
+$("bk-now").onclick = async () => {
+  $("bk-now").disabled = true;
+  try{
+    const r = await api("/api/backup/run", { method:"POST", body:{} });
+    const ck = r.checked ? ` (opened and checked: ${r.checked.orders} orders inside)` : "";   // Step 262
+    toast(r.extra && !r.extra.ok ? "Saved" + ck + ", but the second folder failed: " + r.extra.error : "Backup saved: " + r.name + ck, r.extra && !r.extra.ok);
+    await loadBackupList();
+  }catch(err){ toast(err.message, true); }
+  $("bk-now").disabled = false;
+};
+
+/* ---------- tabs + live updates ---------- */
+document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
+  document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x===t));
+  document.querySelectorAll(".pane").forEach(p => p.classList.toggle("on", p.id===t.dataset.pane));
+  if(t.dataset.pane === "p-orders") loadOrders();
+});
+function connect(){
+  const ws = new WebSocket(POS.wsUrl());
+  ws.onopen = () => { $("dot").classList.add("on"); loadOrders(); loadMenu(); };
+  ws.onclose = () => { $("dot").classList.remove("on"); setTimeout(connect, 2000); };
+  ws.onmessage = ev => {
+    const m = JSON.parse(ev.data);
+    if(m.type === "order_new" || m.type === "order_updated" || m.type === "order_edited") loadOrders();
+    if(m.type === "menu_changed"){ loadMenu(); loadStockAlerts(); }
+    if(m.type === "stock_changed") loadStockAlerts();
+  };
+}
+function applyRole(){
+  const u = POS.user();
+  if(!u) return;
+  if(u.role === "kitchen"){ location.replace("/kitchen.html"); return; }
+  const mgr = POS.is();                                      // true only for manager
+  ["lnkMenu","lnkStaff","lnkReports","prBtn","bkBtn"].forEach(id => { $(id).style.display = mgr ? "" : "none"; });
+  $("lnkCash").style.display = POS.is("cashier") ? "" : "none";
+  $("lnkStock").style.display = POS.is("cashier") ? "" : "none";
+  $("lnkCust").style.display = POS.is("cashier") ? "" : "none";          // cashier + manager
+  if(u.role === "waiter"){ $("discRow").style.display = "none"; $("discWhyRow").style.display = "none"; }
+  else if(u.role === "cashier"){ $("discLabel").textContent = "Discount (max " + (POS.settings.cashierMaxDiscountPct ?? 10) + "%)"; }
+}
+POS.ready.then(() => {
+  applyRole();
+  $("fee").value = defaultFee(); fillZones(""); loadPrinters(); loadQuickNotes(); renderFields(); renderCart(); loadMenu().catch(()=>toast("Cannot reach server", true)); loadOrders().catch(()=>{}); loadStockAlerts(); connect();
+});
+</script>
+<script src="/license-bar.js"></script>   <!-- Step 238 -->
+</body>
+</html>

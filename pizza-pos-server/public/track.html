@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#2b2420">
+<meta name="robots" content="noindex">
+<title>Your order</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#f4efe8;color:#2b2420;font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif}
+  .wrap{max-width:480px;margin:0 auto;padding:16px}
+  h1{margin:4px 0 2px;font-size:24px;text-align:center}
+  .no{text-align:center;font-size:44px;font-weight:800;margin:6px 0}
+  .card{background:#fffaf3;border:1px solid #e0d6ca;border-radius:14px;padding:14px;margin:12px 0}
+  .step{display:flex;gap:12px;align-items:flex-start;padding:8px 0;position:relative}
+  .dot{width:26px;height:26px;border-radius:50%;border:3px solid #cfc3b6;flex:none;background:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;color:#fff}
+  .step.done .dot{background:#2e8b4f;border-color:#2e8b4f}
+  .step.now .dot{border-color:#d99a00;background:#fff3d6}
+  .lab{font-weight:700;font-size:17px}.step:not(.done):not(.now) .lab{color:#9b8f85}
+  .tm{color:#7d7066;font-size:14px}
+  .big{font-size:18px;font-weight:700;text-align:center}
+  .muted{color:#7d7066;font-size:14px;text-align:center}
+  .bad{color:#c0301f}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="shop"></h1>
+  <div id="main" class="card"><div class="muted">Loading…</div></div>
+  <p class="muted" id="foot">This page updates by itself.</p>
+</div>
+<script>
+// Step 245: the customer's own tracking page (from the link in WhatsApp). Shows only the order number, the steps and the money to give.
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const code = new URLSearchParams(location.search).get("t") || "";
+const URDU = { "Order received": "Order mil gaya", "Being cooked": "Pak raha hai", "Ready": "Tayyar", "On the way": "Rastay mein", "Delivered": "Pahunch gaya", "Served": "Pesh kar diya", "Collected": "Le liya" };
+async function load(){
+  try{
+    const r = await fetch("/api/track/" + encodeURIComponent(code));
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.error || "Order not found");
+    if(d.shop){ $("shop").textContent = d.shop; document.title = d.shop + " · Your order"; }
+    if(!window.__logo){ window.__logo = 1; fetch("/api/shop").then(r => r.json()).then(s => { if(s.logo){ const i = new Image(); i.src = "/api/shop/logo.png?v=" + encodeURIComponent(s.logo); i.alt = ""; i.style.cssText = "display:block;margin:0 auto 6px;max-height:80px;max-width:180px"; $("shop").parentNode.insertBefore(i, $("shop")); } }).catch(() => {}); }   // Step 264
+    if(d.expired){ $("main").innerHTML = '<div class="big">This link is old.</div><div class="muted">Please call the shop for this order.</div>'; return false; }
+    const lastDone = d.steps.map(s => !!s.at).lastIndexOf(true);
+    const steps = d.steps.map((s, i) => `<div class="step ${s.at ? "done" : i === lastDone + 1 && !d.cancelled ? "now" : ""}"><div class="dot">${s.at ? "✓" : ""}</div><div><div class="lab">${esc(s.label)} <span class="tm">· ${esc(URDU[s.label] || "")}</span></div>${s.at ? `<div class="tm">${esc(new Date(s.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }))}</div>` : ""}</div></div>`).join("");
+    $("main").innerHTML = `<div class="muted">Order</div><div class="no">#${Number(d.order_no)}</div>`
+      + (d.cancelled ? '<div class="big bad">This order was cancelled.</div>' : d.failed ? '<div class="big bad">The rider could not deliver. The shop will call you.</div>' : steps)
+      + (d.rider ? `<div class="big" style="margin-top:8px">Rider: ${esc(d.rider)}</div>` : "")
+      + (d.due > 0 && !d.cancelled ? `<div class="muted" style="margin-top:6px">To pay: <b>Rs ${Math.round(d.due).toLocaleString("en-US")}</b></div>` : "")
+      + (d.items && d.items.length ? `<div class="muted" style="margin-top:8px">${d.items.map(esc).join(" · ")}</div>` : "");
+    const finished = d.cancelled || d.steps[d.steps.length - 1].at;
+    $("foot").textContent = finished ? "Thank you!" : "Updated " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + ". This page updates by itself.";
+    return !finished;
+  }catch(e){ $("main").innerHTML = `<div class="big">${esc(e.message)}</div><div class="muted">Check the link, or call the shop.</div>`; return false; }
+}
+(async function loop(){ if(await load()) setTimeout(loop, 20000); })();
+</script>
+</body>
+</html>

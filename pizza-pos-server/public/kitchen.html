@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#2b2420">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<title>Kitchen</title>
+<style>
+  :root{
+    --bg:#1f1b18; --panel:#2a2420; --card:#352d28; --text:#f6efe6; --muted:#b3a698;
+    --new:#e5472f; --prep:#f0a43a; --ready:#4fae6a; --line:#4a3f38;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{background:var(--bg);color:var(--text);font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif;display:flex;flex-direction:column}
+  header{display:flex;align-items:center;gap:14px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+  header h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.2px}
+  .dot{width:12px;height:12px;border-radius:50%;background:var(--new)}
+  .dot.on{background:var(--ready)}
+  #conn{font-size:14px;color:var(--muted)}
+  .sp{flex:1}
+  header button{background:transparent;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:14px;cursor:pointer}
+  header button:focus-visible,.act:focus-visible{outline:3px solid #fff;outline-offset:2px}
+  main{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:12px;min-height:0}
+  section{background:var(--panel);border-radius:12px;display:flex;flex-direction:column;min-height:0;border-top:6px solid var(--c)}
+  section h2{margin:0;padding:12px 14px;font-size:18px;display:flex;justify-content:space-between;align-items:center}
+  section h2 b{background:var(--c);color:#1f1b18;border-radius:20px;min-width:30px;text-align:center;padding:2px 10px}
+  .list{flex:1;overflow-y:auto;padding:0 12px 12px;display:flex;flex-direction:column;gap:10px}
+  .empty{color:var(--muted);text-align:center;padding:30px 10px}
+  .card{background:var(--card);border-radius:10px;padding:12px;border-left:6px solid var(--c)}
+  .top{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .no{font-size:30px;font-weight:800;line-height:1}
+  .meta{font-size:16px;font-weight:600}
+  .card.lc{outline:3px solid var(--new);outline-offset:-1px}
+  .tb{display:inline-block;border-radius:6px;padding:2px 8px;font-size:13px;font-weight:800;letter-spacing:.4px;align-self:center;color:#fff}
+  .tb-dine{background:#2f6fb0} .tb-take{background:#8a5cc2} .tb-del{background:#d4561c}
+  .time{margin-left:auto;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+  .time.warn{color:var(--prep)} .time.late{color:var(--new)}
+  ul{list-style:none;margin:10px 0;padding:0}
+  li{font-size:20px;padding:4px 0;border-top:1px dashed var(--line)}
+  li:first-child{border-top:0}
+  li .q{display:inline-block;min-width:2ch;font-weight:800;margin-right:6px}
+  li .sz{color:var(--muted);font-size:16px}
+  li .ur{display:block;font-size:26px;line-height:1.7;font-family:"Noto Nastaliq Urdu","Jameel Noori Nastaleeq","Urdu Typesetting","Noto Naskh Arabic","Segoe UI",Tahoma,sans-serif;text-align:right;direction:rtl}
+  li .n,.onote,.chg div{unicode-bidi:plaintext}
+  li .n{font-size:17px}
+  li .n{display:block;color:var(--prep);font-size:15px;margin-left:2.4ch}
+  .onote{background:#463a2f;border-radius:6px;padding:6px 8px;font-size:15px;margin-bottom:8px;color:var(--prep)}
+  .chg{background:#5a1f17;border:2px solid var(--new);border-radius:8px;padding:8px 10px;margin:8px 0;font-size:17px;font-weight:800}
+  .chg div{padding:1px 0}
+  .nw{display:inline-block;background:var(--new);color:#fff;border-radius:6px;font-size:12px;font-weight:800;padding:1px 7px;margin-left:8px;vertical-align:middle}
+  li.fresh{background:#4a2a22;border-radius:6px;padding-left:6px}
+  .seen{width:100%;border:2px solid var(--new);background:transparent;color:var(--text);border-radius:8px;padding:10px;font-size:16px;font-weight:800;cursor:pointer;margin-bottom:8px}
+  .act{width:100%;border:0;border-radius:8px;padding:14px;font-size:18px;font-weight:800;cursor:pointer;color:#1f1b18;background:var(--c)}
+  .act:active{filter:brightness(.9)}
+  .new{--c:var(--new)} .prep{--c:var(--prep)} .ready{--c:var(--ready)}
+  #undo{display:none;position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:5;align-items:center;gap:14px;background:#f6efe6;color:#1f1b18;border-radius:12px;padding:12px 18px;font-size:19px;font-weight:700;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+  #undo button{background:#1f1b18;color:#f6efe6;border:0;border-radius:8px;padding:10px 20px;font-size:18px;font-weight:800;cursor:pointer}
+  #tot{display:none;padding:8px 12px 0;gap:8px;flex-wrap:wrap}
+  #tot .chip{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:6px 14px;font-size:18px;font-weight:700}
+  #tot .chip b{color:var(--prep);margin-right:4px}
+  #tot .none{color:var(--muted);font-size:16px;padding:6px 4px}
+  #cx{display:none;padding:8px 12px 0}
+  #cx .cxr{display:flex;align-items:center;gap:12px;background:#7a1a10;border:3px solid var(--new);border-radius:10px;padding:10px 14px;margin-bottom:8px;font-size:22px;font-weight:800}
+  #cx .cxr span{flex:1}
+  #cx .cxr button{background:#fff;color:#7a1a10;border:0;border-radius:8px;padding:12px 22px;font-size:18px;font-weight:800;cursor:pointer}
+  @media (max-width:800px){ main{grid-template-columns:1fr;overflow-y:auto} section{min-height:260px} }
+</style>
+</head>
+<body>
+<header>
+  <span class="dot" id="dot"></span>
+  <h1>Kitchen<small id="hdrShop" style="font-size:13px;font-weight:600;opacity:.8;margin-left:8px"></small></h1>
+  <span id="conn">Connecting…</span>
+  <span id="lw" style="font-size:14px;font-weight:700"></span>
+  <span class="sp"></span>
+  <a href="/prep.html" style="color:inherit;font-weight:700;padding:6px 10px;border:1px solid rgba(255,255,255,.35);border-radius:8px;text-decoration:none">Prep</a>
+  <button id="totbtn">Totals</button>
+  <button id="zoombtn">Text 100%</button>
+  <button id="sound">Sound on</button>
+  <button id="full">Full screen</button>
+</header>
+<div id="cx" role="alert"></div>
+<div id="tot"></div>
+<main>
+  <section class="new"><h2>New <b id="cnt-new">0</b></h2><div class="list" id="list-new"></div></section>
+  <section class="prep"><h2>Preparing <b id="cnt-prep">0</b></h2><div class="list" id="list-prep"></div></section>
+  <section class="ready"><h2>Ready <b id="cnt-ready">0</b></h2><div class="list" id="list-ready"></div></section>
+</main>
+
+<div id="undo" role="status"><span id="undoTxt"></span><button id="undoBtn">Undo</button></div>
+
+<script src="/auth.js"></script>
+<script>
+// Step 133: the browser tab title shows how many orders are waiting in New, e.g. "(3 new) Kitchen", so it is visible even when
+// another tab or app is in front. Nothing waiting -> just the plain title.
+let baseTitle = "Kitchen";
+function titleFor(base, newCount){ return (newCount > 0 ? "(" + newCount + " new) " : "") + base; }
+function updateTitle(){ let n = 0; for(const o of orders.values()) if(o.status === "new") n++; document.title = titleFor(baseTitle, n); }
+// Step 129: shop name next to "Kitchen" in the header and the tab title
+fetch("/api/shop").then(r => r.json()).then(d => { const n = String(d.name || "").trim(); if(n){ document.getElementById("hdrShop").textContent = "· " + n; baseTitle = "Kitchen · " + n; updateTitle(); } }).catch(() => {});
+const orders = new Map();           // id -> order
+// Step 132: the Sound on / Sound off choice is remembered on this device (before, every page refresh switched the sound back on).
+function readSound(){ try{ return localStorage.getItem("kSound") !== "0"; }catch(e){ return true; } }
+let soundOn = readSound(), audioCtx = null;
+
+const COL = { new: "new", preparing: "prep", ready: "ready" };
+const NEXT = {
+  new:       { to: "preparing", label: "Start cooking" },
+  preparing: { to: "ready",     label: "Mark ready" },
+  ready:     { to: "served",    label: "Handed over" }
+};
+
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function beep(){
+  if(!soundOn) return;
+  try{
+    audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+    [0, .25].forEach(t=>{
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.frequency.value = 880; o.connect(g); g.connect(audioCtx.destination);
+      g.gain.setValueAtTime(.25, audioCtx.currentTime + t);
+      g.gain.exponentialRampToValueAtTime(.001, audioCtx.currentTime + t + .2);
+      o.start(audioCtx.currentTime + t); o.stop(audioCtx.currentTime + t + .22);
+    });
+  }catch(e){}
+}
+
+function elapsed(o){
+  // Step 122: in the Ready column the clock shows how long the FINISHED food has been waiting to be handed over (it goes cold),
+  // counted from the last change of the order (= when it was marked Ready): yellow after 5 min, red after 10. New / Preparing as before.
+  if(o.status === "ready" && o.updated_at){
+    const w = Math.max(0, Math.floor((Date.now() - new Date(o.updated_at)) / 60000));
+    return { mins: w, text: "ready " + w + " min", cls: w >= 10 ? "late" : w >= 5 ? "warn" : "" };
+  }
+  const mins = Math.max(0, Math.floor((Date.now() - new Date(o.created_at)) / 60000));
+  return { mins, text: mins + " min", cls: mins >= 20 ? "late" : mins >= 10 ? "warn" : "" };
+}
+
+function typeLabel(o){
+  if(o.type === "dine-in") return o.table_no ? "Table " + esc(o.table_no) : "Dine-in";
+  if(o.type === "takeaway") return "Takeaway" + (o.customer_name ? " · " + esc(o.customer_name) : "");
+  return "Delivery" + (o.delivery_zone ? " · " + esc(o.delivery_zone) : "");
+}
+
+// Step 131: coloured badge on every kitchen card (blue DINE-IN, purple TAKEAWAY, orange DELIVERY) so the cook sees at a glance
+// whether to plate it, bag it or pack it for the rider. Only the look of the card changes.
+function typeBadge(o){
+  if(o.type === "dine-in") return `<span class="tb tb-dine">DINE-IN</span>`;
+  if(o.type === "takeaway") return `<span class="tb tb-take">TAKEAWAY</span>`;
+  return `<span class="tb tb-del">DELIVERY</span>`;
+}
+
+function cardHtml(o){
+  const t = elapsed(o), n = NEXT[o.status];
+  const items = o.items.map(i => i.part
+    ? `<li class="${i.fresh ? "fresh" : ""}" style="padding-left:22px">${i.share > 0 && i.share < 1 ? `<span class="q">½</span>${esc(i.item_name)} ` : `<span class="q">${i.qty}×</span>${esc(i.item_name)} ${i.size && i.size!=="Regular" ? `<span class="sz">(${esc(i.size)})</span>`:""}`}${i.name_ur ? `<span class="ur">${esc(i.name_ur)}</span>`:""}${i.fresh ? `<span class="nw">NEW</span>`:""}</li>`   // Step 241: inside a deal
+    : i.parent_id
+    ? `<li class="${i.fresh ? "fresh" : ""}" style="padding-left:${o.items.some(p => p.id === i.parent_id && p.part) ? 44 : 22}px;font-weight:700;color:#1d6b35">+ ${esc(i.item_name)}${i.name_ur ? `<span class="ur">${esc(i.name_ur)}</span>`:""}${i.fresh ? `<span class="nw">NEW</span>`:""}</li>`   // Step 240: extra under its pizza
+    : `<li class="${i.fresh ? "fresh" : ""}"><span class="q">${i.qty}×</span>${esc(i.item_name)} ${i.size && i.size!=="Regular" ? `<span class="sz">(${esc(i.size)})</span>`:""}` +
+    `${i.fresh ? `<span class="nw">NEW</span>`:""}${i.name_ur ? `<span class="ur">${esc(i.name_ur)}</span>`:""}${i.note ? `<span class="n">${esc(i.note)}</span>`:""}</li>`).join("");
+  const changes = o.kitchen_changes || [];
+  const seen = changes.length || o.items.some(i => i.fresh);
+  // Step 134: a card whose clock has gone red (New/Preparing 20+ min, Ready 10+ min) also gets a red outline, so it stands out from across the room.
+  return `<div class="card${t.cls === "late" ? " lc" : ""}" data-id="${o.id}">
+    <div class="top"><span class="no">#${o.order_no}</span>${typeBadge(o)}<span class="meta">${typeLabel(o)}</span>
+      <span class="time ${t.cls}" data-created="${esc(o.created_at)}" data-status="${esc(o.status)}" data-upd="${esc(o.updated_at || "")}">${t.text}</span></div>
+    ${changes.length ? `<div class="chg">CHANGED:${changes.map(c => `<div>${esc(c)}</div>`).join("")}</div>` : ""}
+    <ul>${items}</ul>
+    ${o.note ? `<div class="onote">${esc(o.note)}</div>` : ""}
+    ${seen ? `<button class="seen" data-id="${o.id}">Seen — clear marks</button>` : ""}
+    <button class="act" data-id="${o.id}" data-to="${n.to}">${n.label}</button>
+  </div>`;
+}
+
+// Step 135: header shows the order that has been waiting longest in New / Preparing, e.g. "Longest wait: #12 · 18 min"
+// (yellow from 10 min, red from 20, same as the card clocks). Nothing waiting -> empty. Only reads the orders.
+function longestWait(list, now){
+  let best = null;
+  for(const o of list){
+    if(o.status !== "new" && o.status !== "preparing") continue;
+    const m = Math.max(0, Math.floor((now - new Date(o.created_at)) / 60000));
+    if(!best || m > best.mins) best = { no: o.order_no, mins: m };
+  }
+  return best;
+}
+function renderLongest(){
+  const el = document.getElementById("lw"); if(!el) return;
+  const w = longestWait([...orders.values()], Date.now());
+  el.textContent = w ? "Longest wait: #" + w.no + " · " + w.mins + " min" : "";
+  el.style.color = !w ? "" : w.mins >= 20 ? "var(--new)" : w.mins >= 10 ? "var(--prep)" : "var(--muted)";
+}
+// Step 121: "Totals" bar: how many of each item are still to be cooked across ALL orders in New and Preparing (not Ready), e.g. "7× Fajita (Large)",
+// so the kitchen can prepare dough / toppings in one go. Shown or hidden with the Totals button (remembered on this device). Only reads the orders.
+let showTot = false; try{ showTot = localStorage.getItem("kTotals") === "1"; }catch(e){}
+function kitchenTotals(list){
+  const m = new Map();
+  for(const o of list) if(o.status === "new" || o.status === "preparing") for(const i of (o.items || [])){
+    if(!(i.qty > 0)) continue;
+    const label = i.item_name + (i.size && i.size !== "Regular" ? " (" + i.size + ")" : "");
+    m.set(label, (m.get(label) || 0) + Number(i.qty));
+  }
+  return [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+}
+function renderTotals(){
+  const box = document.getElementById("tot"), btn = document.getElementById("totbtn");
+  btn.textContent = showTot ? "Hide totals" : "Totals";
+  box.style.display = showTot ? "flex" : "none";
+  if(!showTot) return;
+  const t = kitchenTotals([...orders.values()]);
+  box.innerHTML = t.length ? t.map(([l, q]) => `<span class="chip"><b>${q}×</b>${esc(l)}</span>`).join("") : `<span class="none">Nothing waiting to be cooked</span>`;
+}
+document.getElementById("totbtn").onclick = () => { showTot = !showTot; try{ localStorage.setItem("kTotals", showTot ? "1" : "0"); }catch(e){} renderTotals(); };
+
+// Step 123: Undo for a wrong tap on "Mark ready" or "Handed over" (the card disappears from the screen when handed over). For 8 seconds
+// a bar at the bottom says what was just done with an Undo button, which sets the order back to the status it had (Preparing / Ready).
+// Step 125: "Start cooking" can be undone too (back to New); the server allows the kitchen to set New only from Preparing.
+const UNDO_TEXT = { preparing: "started cooking", ready: "marked Ready", served: "handed over" };
+function undoInfo(prev, to){
+  if(!UNDO_TEXT[to]) return null;
+  if(!(prev === "new" || prev === "preparing" || prev === "ready")) return null;
+  if(prev === to) return null;
+  return UNDO_TEXT[to];
+}
+let undoTimer = null, undoState = null;
+function showUndo(o, prev, to){
+  const txt = undoInfo(prev, to); if(!txt) return;
+  undoState = { id: o.id, prev };
+  document.getElementById("undoTxt").textContent = "#" + o.order_no + " " + txt;
+  document.getElementById("undo").style.display = "flex";
+  clearTimeout(undoTimer); undoTimer = setTimeout(hideUndo, 8000);
+}
+function hideUndo(){ document.getElementById("undo").style.display = "none"; undoState = null; clearTimeout(undoTimer); }
+document.getElementById("undoBtn").onclick = async () => {
+  const u = undoState; if(!u) return;
+  hideUndo();
+  try{
+    const r = await fetch(`/api/orders/${u.id}/status`, { method:"PATCH", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ status: u.prev }) });
+    if(r.ok){ upsert(await r.json()); render(); }
+  }catch(err){}
+};
+
+// Step 124: "Text" button: makes everything on the kitchen screen bigger for reading from a distance (100% -> 125% -> 150% -> 100%),
+// remembered on this device. Only changes how large the page is drawn.
+const ZOOMS = [100, 125, 150];
+function nextZoom(z){ const i = ZOOMS.indexOf(z); return ZOOMS[(i + 1) % ZOOMS.length]; }
+let zoomPct = 100; try{ const z = Number(localStorage.getItem("kZoom")); if(ZOOMS.includes(z)) zoomPct = z; }catch(e){}
+// zoom goes on <body> and its height is shrunk by the same factor, so the screen still fits exactly (no page scrolling) at 125% / 150%
+function applyZoom(){ const z = zoomPct / 100; document.body.style.zoom = z; document.body.style.height = (100 / z) + "%"; document.getElementById("zoombtn").textContent = "Text " + zoomPct + "%"; }
+document.getElementById("zoombtn").onclick = () => { zoomPct = nextZoom(zoomPct); try{ localStorage.setItem("kZoom", String(zoomPct)); }catch(e){} applyZoom(); };
+applyZoom();
+
+function render(){
+  const groups = { new:[], preparing:[], ready:[] };
+  for(const o of orders.values()) if(groups[o.status]) groups[o.status].push(o);
+  // oldest first so the longest-waiting order is on top
+  for(const [status, key] of Object.entries(COL)){
+    const list = groups[status].sort((a,b)=>a.id-b.id);
+    document.getElementById("cnt-"+key).textContent = list.length;
+    document.getElementById("list-"+key).innerHTML =
+      list.length ? list.map(cardHtml).join("") : `<div class="empty">No orders</div>`;
+  }
+  renderTotals();
+  updateTitle();
+  renderLongest();
+}
+
+// Step 120: an order that was in the kitchen and then gets CANCELLED used to just vanish from the screen while the cook might still be
+// making it. Now a red bar stays on top ("#12 CANCELLED, stop cooking") with three beeps until someone taps OK. Only for orders this
+// screen was showing (new / preparing / ready); a refresh of the page does not bring old ones back.
+const cancelled = new Map();
+function renderCancelled(){
+  const box = document.getElementById("cx");
+  box.innerHTML = [...cancelled.values()].map(o => `<div class="cxr"><span>#${o.order_no} CANCELLED · ${typeLabel(o)} · stop cooking</span><button data-cx="${o.id}">OK</button></div>`).join("");
+  box.style.display = cancelled.size ? "block" : "none";
+}
+function noteCancelled(o){
+  if(!o || o.status !== "cancelled" || !orders.has(o.id)) return false;
+  cancelled.set(o.id, o); renderCancelled();
+  beep(); setTimeout(beep, 600); setTimeout(beep, 1200);
+  return true;
+}
+function upsert(o){
+  if(["new","preparing","ready"].includes(o.status)) orders.set(o.id, o);
+  else orders.delete(o.id);
+}
+
+async function loadAll(){
+  try{
+    const r = await fetch("/api/orders?status=new,preparing,ready");
+    const list = await r.json();
+    orders.clear(); list.forEach(upsert); render();
+  }catch(e){}
+}
+
+document.addEventListener("click", async e => {
+  const cb = e.target.closest("[data-cx]");
+  if(cb){ cancelled.delete(Number(cb.dataset.cx)); renderCancelled(); return; }
+  const sb = e.target.closest(".seen");
+  if(sb){
+    sb.disabled = true;
+    try{ const r = await fetch(`/api/orders/${sb.dataset.id}/ack`, { method:"POST", headers:{"Content-Type":"application/json"}, body:"{}" });
+         if(r.ok){ upsert(await r.json()); render(); } }catch(err){ sb.disabled = false; }
+    return;
+  }
+  const b = e.target.closest(".act"); if(!b) return;
+  b.disabled = true;
+  const prevStatus = (orders.get(Number(b.dataset.id)) || {}).status;
+  try{
+    const r = await fetch(`/api/orders/${b.dataset.id}/status`, {
+      method:"PATCH", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({ status: b.dataset.to })
+    });
+    if(r.ok){ const o = await r.json(); upsert(o); render(); showUndo(o, prevStatus, b.dataset.to); }
+  }catch(err){ b.disabled = false; }
+});
+
+// timers tick every 20s without rebuilding cards
+setInterval(()=>{
+  document.querySelectorAll(".time").forEach(el=>{
+    const t = elapsed({created_at: el.dataset.created, status: el.dataset.status, updated_at: el.dataset.upd});
+    el.textContent = t.text; el.className = "time " + t.cls;
+    const cd = el.closest && el.closest(".card"); if(cd) cd.classList.toggle("lc", t.cls === "late");
+  });
+  renderLongest();
+}, 20000);
+
+// live connection with auto-reconnect
+function connect(){
+  const ws = new WebSocket(POS.wsUrl());
+  ws.onopen = () => { dot.classList.add("on"); conn.textContent = "Live"; loadAll(); };
+  ws.onclose = () => { dot.classList.remove("on"); conn.textContent = "Reconnecting…"; setTimeout(connect, 2000); };
+  ws.onmessage = ev => {
+    const m = JSON.parse(ev.data);
+    if(m.type === "order_new"){ upsert(m.data); render(); beep(); }
+    else if(m.type === "order_updated"){ noteCancelled(m.data); upsert(m.data); render(); }
+    else if(m.type === "order_edited"){ upsert(m.data); render(); beep(); setTimeout(beep, 700); }   // double beep: an order changed
+  };
+}
+
+const dot = document.getElementById("dot"), conn = document.getElementById("conn");
+document.getElementById("sound").textContent = soundOn ? "Sound on" : "Sound off";
+document.getElementById("sound").onclick = e => {
+  soundOn = !soundOn; e.target.textContent = soundOn ? "Sound on" : "Sound off";
+  try{ localStorage.setItem("kSound", soundOn ? "1" : "0"); }catch(err){}
+  if(soundOn) beep();   // also unlocks audio in the browser
+};
+document.getElementById("full").onclick = () =>
+  document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+
+setInterval(loadAll, 30000);   // safety refresh in case a message was missed
+POS.ready.then(() => { loadAll(); connect(); });
+</script>
+<script src="/license-bar.js"></script>   <!-- Step 238 -->
+</body>
+</html>

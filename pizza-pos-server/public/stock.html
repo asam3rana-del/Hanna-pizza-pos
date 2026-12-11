@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#2b2420">
+<title>Stock</title>
+<style>
+  :root{--bg:#f4efe8;--panel:#fffaf3;--ink:#2b2420;--muted:#7d7066;--line:#e0d6ca;--accent:#c93c26;--ok:#2f8f4e;--warn:#d98a14}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif}
+  button,input,select{font:inherit}button{cursor:pointer}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #1b6fd1;outline-offset:1px}
+  header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--ink);color:#fff;position:sticky;top:0;z-index:5}
+  header h1{margin:0;font-size:19px}header a{color:#fff;font-size:14px}
+  .dot{width:11px;height:11px;border-radius:50%;background:#e5472f}.dot.on{background:#4fae6a}
+  .wrap{max-width:980px;margin:0 auto;padding:12px}
+  .tabs{display:flex;gap:6px;margin-bottom:10px}
+  .tab{flex:1;padding:11px;border:1px solid var(--line);background:#fff;border-radius:10px;font-weight:700}
+  .tab.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .pane{display:none}.pane.on{display:block}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+  .irow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .irow .nm{flex:1;min-width:140px;font-weight:700}.irow small{color:var(--muted)}
+  .qty{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
+  .badge{font-size:12px;font-weight:800;border-radius:10px;padding:2px 9px;color:#fff;background:var(--ok)}
+  .badge.low{background:var(--warn)}.badge.out{background:var(--accent)}.badge.off{background:#999}
+  .card.out{border-color:var(--accent);background:#fde5df}.card.low{border-color:var(--warn);background:#fff3dc}
+  .btn{padding:8px 11px;border:1px solid var(--line);background:#fff;border-radius:8px;font-weight:600}
+  .btn.go{background:var(--ok);color:#fff;border-color:var(--ok)}
+  .btn.bad{background:#fff;color:var(--accent);border-color:var(--accent)}
+  .primary{padding:11px 16px;border:0;border-radius:10px;background:var(--accent);color:#fff;font-weight:800}
+  .bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+  .empty{color:var(--muted);text-align:center;padding:26px}
+  dialog{border:0;border-radius:14px;padding:18px;width:min(94vw,460px)}
+  dialog::backdrop{background:rgba(0,0,0,.5)}
+  dialog h3{margin:0 0 8px}
+  dialog label{display:block;font-size:14px;color:var(--muted);margin-top:8px}
+  dialog input,dialog select,.f input,.f select{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;margin-top:3px;background:#fff}
+  .dacts{display:flex;gap:8px;margin-top:14px}.dacts>*{flex:1}
+  .rl{display:flex;gap:6px;align-items:center;margin:6px 0}.rl select{flex:2}.rl input{flex:1}
+  .mv{display:flex;gap:8px;font-size:14px;padding:6px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+  .mv:first-child{border-top:0}.mv .d{font-weight:800;min-width:70px;font-variant-numeric:tabular-nums}.mv .d.p{color:var(--ok)}.mv .d.n{color:var(--accent)}
+  .mv .w{color:var(--muted);flex:1}
+  .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:10px;display:none;z-index:9;max-width:92vw}
+  .toast.err{background:#a3271a}
+  .note{color:var(--muted);font-size:13px;margin:4px 0 10px}
+  .units{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 8px}
+  .units button{padding:7px 11px;border:1px solid var(--line);background:#fff;border-radius:16px;font-weight:600;font-size:14px}
+  .units button.on{background:var(--ok);color:#fff;border-color:var(--ok)}
+</style>
+</head>
+<body>
+<header><span class="dot" id="dot"></span><h1>Stock</h1><a href="/cashier.html" style="margin-left:auto">Back to cashier</a></header>
+<div class="wrap">
+  <div class="tabs">
+    <button class="tab on" data-p="pList">Stock</button>
+    <button class="tab" data-p="pRec" id="tRec">Recipes</button>
+    <button class="tab" data-p="pHist">History</button>
+    <button class="tab" data-p="pBuy">Buy list</button>
+    <button class="tab" data-p="pSup" id="tSup">Suppliers<span id="supBadge"></span></button>
+    <button class="tab" data-p="pMar" id="tMar">Margins<span id="marBadge"></span></button>
+  </div>
+
+  <div class="pane on" id="pList">
+    <div class="bar"><span class="note" style="margin:0">Order lagte hi recipe ke mutabiq maal khud kam hota hai. Maal aane par "Received" dabayen.</span>
+      <button class="primary" id="addIng" style="margin-left:auto;display:none">+ New ingredient</button></div>
+    <div id="list"></div>
+  </div>
+
+  <div class="pane" id="pRec">
+    <div class="note">Har item (aur size) ke liye likhen ke ek piece mein kitna maal lagta hai (jaise Large pizza: Aata 300 g, Cheese 150 g). Jis item ki recipe nahi, uska stock kam nahi hota.</div>
+    <div id="recList"></div>
+  </div>
+
+  <div class="pane" id="pBuy">
+    <div class="bar"><label class="note" style="margin:0">Maal kitne din ka chahiye <input id="buyDays" type="number" min="1" max="30" value="3" style="width:70px;padding:7px;border:1px solid var(--line);border-radius:8px"></label>
+      <button class="btn" id="buyCopy">Copy list</button><a class="btn" id="buyWa" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">WhatsApp</a></div>
+    <div class="note" id="buyNote"></div>
+    <div id="buyList"></div>
+  </div>
+
+  <div class="pane" id="pSup">
+    <div class="note">Kis se kitna maal liya, kitna de diya aur kitna baqi (udhaar) hai. Received mein "Bought from" aur "Paid in total" likhein; poora paisa na diya ho to "Paid now" mein jitna diya wo likhein. Baqi paisa dene par yahan **Pay** dabayen. (Received ya Pay par "drawer se liya" chunein to drawer mein Cash out khud likha jata hai.)</div>
+    <div id="supList2"></div>
+  </div>
+
+  <div class="pane" id="pMar">
+    <div class="bar"><label class="note" style="margin:0">Target margin % <input id="marT" type="number" min="1" max="90" step="any" style="width:80px;padding:7px;border:1px solid var(--line);border-radius:8px"></label><button class="btn go" id="marSave">Save</button></div>
+    <div class="note">Aaj ki average cost se har item/size ka munafa. Laal = margin target se kam: menu price badhane ka mashwara. Sirf wo items jin ki recipe likhi hai.</div>
+    <div id="marList"></div>
+  </div>
+
+  <div class="pane" id="pHist">
+    <div class="bar"><select id="hFilter" class="btn"><option value="">All ingredients</option></select></div>
+    <div id="hist"></div>
+  </div>
+</div>
+
+<dialog id="mvDlg">
+  <h3 id="mvTitle"></h3>
+  <label id="mvQtyLbl">Quantity <input id="mvQty" type="number" step="any" min="0" inputmode="decimal"></label>
+  <label id="mvUnitLbl">Quantity is in <select id="mvUnit"></select></label>
+  <div class="note" id="mvConv" style="display:none"></div>
+  <label id="mvNoteLbl">Note <input id="mvNote" maxlength="80"></label>
+  <label id="mvSupLbl">Bought from (optional) <input id="mvSup" maxlength="40" list="supList" autocomplete="off"></label>
+  <datalist id="supList"></datalist>
+  <label id="mvPaidLbl">Paid in total, Rs (optional) <input id="mvPaid" type="number" step="any" min="0" inputmode="decimal"></label>
+  <label id="mvCashLbl">Paid now, Rs (leave empty if paid in full; the rest is owed to the supplier) <input id="mvCash" type="number" step="any" min="0" inputmode="decimal"></label>
+  <label id="mvDrawLbl"><input id="mvDraw" type="checkbox" style="width:auto;margin-right:6px"> I took this money from the cash drawer (writes a Cash out)</label>
+  <label id="mvSetLbl"><input id="mvSet" type="checkbox" style="width:auto;margin-right:6px"> Set the cost exactly to this price (ignore the older, cheaper/dearer stock)</label>
+  <div class="note" id="mvAvgNote" style="display:none">Cost is mixed automatically: old stock on the shelf + this new stock = one average cost. Tick the box above only if you want the newest price alone.</div>
+  <div class="dacts"><button class="btn" id="mvCancel">Cancel</button><button class="btn go" id="mvOk">Save</button></div>
+</dialog>
+
+<dialog id="prDlg">
+  <h3 id="prTitle">Price history</h3>
+  <div class="note" id="prSub"></div>
+  <div id="prList"></div>
+  <div class="dacts"><button class="btn" id="prClose">Close</button></div>
+</dialog>
+
+<dialog id="ingDlg">
+  <h3 id="ingTitle">Ingredient</h3>
+  <label>Name <input id="igName" maxlength="40"></label>
+  <label>Unit (tap one, or type your own) <input id="igUnit" maxlength="8" value="pcs" autocomplete="off"></label>
+  <div id="igUnits" class="units"></div>
+  <div class="note">Recipe mein jitni chhoti unit chunein (g, ml, tsp), utna sahi hisaab: jaise cheese 10 kg ki jagah 10000 g, cost Rs 1.1 per g.</div>
+  <label id="igQtyLbl">Starting stock <input id="igQty" type="number" step="any" min="0" inputmode="decimal"></label>
+  <label>Alert when stock is at or below <input id="igMin" type="number" step="any" min="0" inputmode="decimal" value="0"></label>
+  <label id="igCostLbl">Cost of one unit in Rs (optional, for food cost in Reports) <input id="igCost" type="number" step="any" min="0" inputmode="decimal" value="0"></label>
+  <label id="igActLbl" style="display:none"><input id="igAct" type="checkbox" style="width:auto"> Active</label>
+  <div class="dacts"><button class="btn" id="igCancel">Cancel</button><button class="btn go" id="igOk">Save</button></div>
+</dialog>
+
+<dialog id="recDlg">
+  <h3 id="recTitle"></h3>
+  <label>Size <select id="recSize"></select></label>
+  <div id="recLines"></div>
+  <button class="btn" id="recAdd" style="margin-top:6px">+ Add ingredient</button>
+  <label style="margin-top:10px"><input id="recAll" type="checkbox" style="width:auto"> Same recipe for all sizes</label>
+  <div class="dacts"><button class="btn" id="recCancel">Cancel</button><button class="btn go" id="recOk">Save recipe</button></div>
+</dialog>
+
+<div class="toast" id="toast"></div>
+<script src="/auth.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num = n => String(Math.round(Number(n) * 1000) / 1000);
+let ings = [], menu = [], recipes = [], mgr = false;
+let tt;
+function toast(m, err){ const t = $("toast"); t.textContent = m; t.className = "toast" + (err ? " err" : ""); t.style.display = "block"; clearTimeout(tt); tt = setTimeout(() => t.style.display = "none", 3200); }
+async function api(url, opts = {}){
+  const r = await fetch(url, { ...opts, headers: { "Content-Type": "application/json" }, body: opts.body ? JSON.stringify(opts.body) : undefined });
+  const d = await r.json().catch(() => ({}));
+  if(!r.ok){ const e = new Error(d.error || "Error " + r.status); e.code = d.code; throw e; }
+  return d;
+}
+
+document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
+  document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === t));
+  document.querySelectorAll(".pane").forEach(p => p.classList.toggle("on", p.id === t.dataset.p));
+  if(t.dataset.p === "pHist") loadHist();
+  if(t.dataset.p === "pRec") loadRecipes();
+  if(t.dataset.p === "pMar") loadMargins();
+  if(t.dataset.p === "pBuy") loadBuy();
+  if(t.dataset.p === "pSup") loadSup();
+});
+
+/* ---------- stock list ---------- */
+async function loadStock(){
+  ings = await api("/api/stock");
+  if(mgr) api("/api/stock/suppliers/ledger").then(drawSupBadge).catch(() => {});
+  if(mgr) api("/api/stock/margins").then(d => { $("marBadge").innerHTML = d.lowCount ? ` <span class="badge out">${d.lowCount}</span>` : ""; }).catch(() => {});
+  renderList();
+  const keep = $("hFilter").value;
+  $("hFilter").innerHTML = `<option value="">All ingredients</option>` + ings.map(i => `<option value="${i.id}">${esc(i.name)}</option>`).join("");
+  $("hFilter").value = keep;
+}
+const LBL = { ok: "OK", low: "Kam", out: "Khatam", off: "Hidden" };
+function renderList(){
+  $("list").innerHTML = ings.length ? ings.map(i => `
+    <div class="card ${i.status === "out" ? "out" : i.status === "low" ? "low" : ""}" data-id="${i.id}">
+      <div class="irow">
+        <div class="nm">${esc(i.name)} <span class="badge ${i.status}">${LBL[i.status]}</span><br><small>${i.min_qty > 0 ? "Alert at " + num(i.min_qty) + " " + esc(i.unit) : "No alert level"}${i.hasRecipe ? "" : " · no recipe uses it"} · used today ${num(i.usedToday)}</small></div>
+        <div class="qty">${num(i.qty)} <small>${esc(i.unit)}</small>${mgr && i.cost > 0 ? `<br><small>Avg cost Rs ${num(i.cost)}/${esc(i.unit)} · worth Rs ${Math.round(i.value || 0).toLocaleString("en-US")}</small>${i.lastPrice ? `<br><small>Last bought Rs ${num(i.lastPrice)}/${esc(i.unit)}${i.priceChangePct ? ` <b style="color:${i.priceChangePct > 0 ? "var(--accent)" : "var(--ok)"}">${i.priceChangePct > 0 ? "▲ +" : "▼ "}${i.priceChangePct}%</b>` : ""}</small>` : ""}` : ""}</div>
+        <button class="btn go" data-a="purchase">Received</button>
+        <button class="btn bad" data-a="waste">Wasted</button>
+        ${mgr ? `<button class="btn" data-a="count">Count</button><button class="btn" data-a="prices">Prices</button><button class="btn" data-a="edit">Edit</button>` : ""}
+      </div>
+    </div>`).join("") : `<div class="empty">No ingredients yet.${mgr ? " Tap “New ingredient” (aata, cheese, cold drink...)." : " Ask the manager to add them."}</div>`;
+}
+$("list").onclick = e => {
+  const b = e.target.closest("button[data-a]"); if(!b) return;
+  const i = ings.find(x => x.id == b.closest(".card").dataset.id);
+  if(b.dataset.a === "edit") openIng(i); else if(b.dataset.a === "prices") openPrices(i); else openMove(i, b.dataset.a);
+};
+
+let mvCur = null;
+/* Step 154: type the quantity in a bigger/smaller unit (kg for g, L for ml, dozen for pcs); it is converted into the ingredient's own unit before saving */
+const UNIT_KEY = { g: "g", gm: "g", gram: "g", kg: "kg", ml: "ml", l: "l", ltr: "l", litre: "l", liter: "l", pcs: "pcs", dozen: "dozen" };
+const UNIT_SHOW = { g: "g", kg: "kg", ml: "ml", l: "L", pcs: "pcs", dozen: "dozen" };
+const CONV = { g: { kg: 1000 }, kg: { g: 0.001 }, ml: { l: 1000 }, l: { ml: 0.001 }, pcs: { dozen: 12 }, dozen: { pcs: 1 / 12 } };   // other unit -> own unit factor
+function ownKey(i){ return UNIT_KEY[String(i.unit || "").trim().toLowerCase()]; }
+function mvQtyOwn(){                                   // the typed quantity in the ingredient's own unit ("" when empty)
+  const raw = $("mvQty").value; if(raw === "") return raw;
+  const u = $("mvUnit").value, f = u && u !== "own" ? CONV[ownKey(mvCur.i)][u] : 1, v = Number(raw);
+  return Number.isFinite(v) ? String(Math.round(v * f * 1000) / 1000) : raw;
+}
+function mvShowConv(){
+  const u = $("mvUnit").value, raw = $("mvQty").value;
+  $("mvConv").style.display = u !== "own" && raw !== "" ? "" : "none";
+  if(u !== "own" && raw !== "") $("mvConv").textContent = `= ${num(Number(mvQtyOwn()))} ${mvCur.i.unit} will be saved`;
+}
+$("mvUnit").onchange = mvShowConv; $("mvQty").oninput = mvShowConv;
+function openMove(i, kind){
+  mvCur = { i, kind };
+  const alts = Object.keys(CONV[ownKey(i)] || {});
+  $("mvUnit").innerHTML = `<option value="own">${esc(i.unit)}</option>` + alts.map(u => `<option value="${u}">${UNIT_SHOW[u]}</option>`).join("");
+  $("mvUnitLbl").style.display = alts.length ? "" : "none"; $("mvConv").style.display = "none";
+  $("mvTitle").textContent = { purchase: "Received: ", waste: "Wasted: ", count: "Count: " }[kind] + i.name + " (" + i.unit + ")";
+  $("mvQtyLbl").firstChild.textContent = kind === "count" ? "Actual stock on the shelf now " : "Quantity ";
+  $("mvNoteLbl").firstChild.textContent = kind === "waste" ? "Reason (required) " : "Note (optional) ";
+  $("mvQty").value = kind === "count" ? num(i.qty) : ""; $("mvNote").value = "";
+  $("mvSup").value = ""; $("mvSupLbl").style.display = kind === "purchase" ? "" : "none";
+  if(kind === "purchase") api("/api/stock/suppliers").then(l => { $("supList").innerHTML = l.map(n => `<option value="${esc(n)}">`).join(""); }).catch(() => {});
+  $("mvPaid").value = ""; $("mvCash").value = ""; $("mvSet").checked = false; $("mvDraw").checked = false; $("mvDrawLbl").style.display = kind === "purchase" ? "" : "none"; $("mvCashLbl").style.display = kind === "purchase" ? "" : "none";
+  $("mvPaidLbl").style.display = kind === "purchase" ? "" : "none"; $("mvSetLbl").style.display = kind === "purchase" && mgr ? "" : "none"; $("mvAvgNote").style.display = kind === "purchase" && mgr ? "" : "none";
+  $("mvDlg").showModal(); $("mvQty").focus();
+}
+$("mvCancel").onclick = () => $("mvDlg").close();
+$("mvOk").onclick = async () => {
+  let confirmed = false;
+  for(;;) try{
+    const r = await api(`/api/stock/${mvCur.i.id}/move`, { method: "POST", body: { kind: mvCur.kind, qty: mvQtyOwn(), note: $("mvNote").value, supplier: mvCur.kind === "purchase" ? $("mvSup").value : "", ...(mvCur.kind === "purchase" && $("mvPaid").value !== "" ? { paid: $("mvPaid").value, cash_paid: $("mvCash").value, from_drawer: $("mvDraw").checked, update_cost: mgr && $("mvSet").checked, confirm_price: confirmed } : {}) } });
+    $("mvDlg").close();
+    toast(mgr && r.costChange && r.costChange.from !== r.costChange.to ? `Saved. Cost of ${r.name}: Rs ${num(r.costChange.from)} → Rs ${num(r.costChange.to)} per ${r.unit} (bought at Rs ${num(r.costChange.unitPrice)})` : "Saved"); loadStock();
+    break;
+  }catch(e){
+    if(e.code === "price" && !confirmed && confirm(e.message + "\n\nSave anyway?")){ confirmed = true; continue; }
+    if(e.code !== "price") toast(e.message, true);
+    break;
+  }
+};
+
+async function openPrices(i){
+  $("prTitle").textContent = "Prices: " + i.name; $("prSub").textContent = "Loading..."; $("prList").innerHTML = ""; $("prDlg").showModal();
+  try{
+    const d = await api(`/api/stock/${i.id}/prices`);
+    $("prSub").textContent = `Average cost now Rs ${num(d.cost)}/${d.unit} (what the sales are costed at). Each purchase below is mixed into it.`;
+    $("prList").innerHTML = d.purchases.length ? `<div class="card">${d.purchases.map(p => `<div class="mv"><span class="d">Rs ${num(p.price)}</span><span class="w">${esc(p.date)} · ${num(p.qty)} ${esc(d.unit)} for Rs ${num(p.paid)}${p.supplier ? " · " + esc(p.supplier) : ""}${p.costAfter ? " · avg cost after: Rs " + num(p.costAfter) : ""}</span>${p.changePct ? `<b style="color:${p.changePct > 0 ? "var(--accent)" : "var(--ok)"}">${p.changePct > 0 ? "▲ +" : "▼ "}${p.changePct}%</b>` : ""}</div>`).join("")}</div>` : `<div class="empty">No purchase with a price yet. Write "Paid in total" in Received.</div>`;
+  }catch(e){ $("prSub").textContent = e.message; }
+}
+$("prClose").onclick = () => $("prDlg").close();
+
+let igCur = null;
+/* Step 152: tap-to-pick units, smallest first (the unit is still free text, so your own also works) */
+const UNITS = ["g", "ml", "pcs", "tsp", "tbsp", "cup", "slice", "pack", "bottle", "can", "bag", "box", "dozen", "kg", "L"];
+function markUnit(){ const v = $("igUnit").value.trim().toLowerCase(); document.querySelectorAll("#igUnits button").forEach(b => b.classList.toggle("on", b.dataset.u.toLowerCase() === v)); }
+$("igUnits").innerHTML = UNITS.map(u => `<button type="button" data-u="${u}">${u}</button>`).join("");
+$("igUnits").onclick = e => { const b = e.target.closest("button[data-u]"); if(!b) return; $("igUnit").value = b.dataset.u; markUnit(); };
+$("igUnit").oninput = markUnit;
+function openIng(i){
+  igCur = i || null;
+  $("ingTitle").textContent = i ? "Edit " + i.name : "New ingredient";
+  $("igName").value = i ? i.name : ""; $("igUnit").value = i ? i.unit : "g"; markUnit(); $("igMin").value = i ? num(i.min_qty) : 0; $("igQty").value = ""; $("igCost").value = i ? String(i.cost || 0) : 0; $("igCostLbl").style.display = mgr ? "" : "none";
+  $("igQtyLbl").style.display = i ? "none" : ""; $("igActLbl").style.display = i ? "" : "none"; $("igAct").checked = i ? !!i.active : true;
+  $("ingDlg").showModal(); $("igName").focus();
+}
+$("addIng").onclick = () => openIng(null);
+$("igCancel").onclick = () => $("ingDlg").close();
+$("igOk").onclick = async () => {
+  const body = { name: $("igName").value, unit: $("igUnit").value, min_qty: $("igMin").value || 0 };
+  if(mgr) body.cost = $("igCost").value || 0;
+  try{
+    if(igCur){ body.active = $("igAct").checked; await api("/api/stock/" + igCur.id, { method: "PUT", body }); }
+    else { body.qty = $("igQty").value; await api("/api/stock", { method: "POST", body }); }
+    $("ingDlg").close(); toast("Saved"); loadStock();
+  }catch(e){ toast(e.message, true); }
+};
+
+/* ---------- recipes ---------- */
+async function loadRecipes(){
+  [menu, recipes] = await Promise.all([api("/api/menu"), api("/api/stock/recipes")]);
+  const name = id => (ings.find(i => i.id === id) || {}).name || "?";
+  const unit = id => (ings.find(i => i.id === id) || {}).unit || "";
+  $("recList").innerHTML = menu.length ? menu.map(m => {
+    const sizes = m.prices.map(p => p.size || "Regular");
+    const rows = sizes.map(sz => {
+      const r = recipes.find(x => x.item_id === m.id && x.size === sz);
+      return `<div class="mv"><span class="d" style="min-width:80px">${esc(sz)}</span><span class="w">${r && r.lines.length ? r.lines.map(l => `${num(l.qty)} ${esc(unit(l.ingredient_id))} ${esc(name(l.ingredient_id))}`).join(", ") : "— no recipe —"}</span></div>`;
+    }).join("");
+    return `<div class="card" data-id="${m.id}"><div class="irow"><div class="nm">${esc(m.name)} <small>${esc(m.category)}</small></div><button class="btn" data-a="rec">Edit recipe</button></div>${rows}</div>`;
+  }).join("") : `<div class="empty">Menu is empty</div>`;
+}
+let recCur = null, recLines = [];
+const ingOpts = sel => ings.filter(i => i.active || i.id === sel).map(i => `<option value="${i.id}" ${i.id === sel ? "selected" : ""}>${esc(i.name)} (${esc(i.unit)})</option>`).join("");
+function drawLines(){
+  $("recLines").innerHTML = recLines.length ? recLines.map((l, k) => `<div class="rl" data-k="${k}"><select>${ingOpts(l.ingredient_id)}</select><input type="number" step="any" min="0" inputmode="decimal" value="${l.qty}" aria-label="quantity"><button class="btn bad" data-x="1" aria-label="remove">×</button></div>`).join("") : `<div class="note">No ingredients: stock will not change for this size.</div>`;
+}
+function loadSize(){
+  const r = recipes.find(x => x.item_id === recCur.id && x.size === $("recSize").value);
+  recLines = r ? r.lines.map(l => ({ ...l })) : []; drawLines();
+}
+$("recList").onclick = e => {
+  const b = e.target.closest("button[data-a=rec]"); if(!b) return;
+  if(!ings.length){ toast("First add ingredients in the Stock tab", true); return; }
+  recCur = menu.find(m => m.id == b.closest(".card").dataset.id);
+  $("recTitle").textContent = "Recipe: " + recCur.name;
+  $("recSize").innerHTML = recCur.prices.map(p => `<option>${esc(p.size || "Regular")}</option>`).join("");
+  $("recAll").checked = false; loadSize(); $("recDlg").showModal();
+};
+$("recSize").onchange = loadSize;
+function pull(){ document.querySelectorAll("#recLines .rl").forEach(r => { const l = recLines[r.dataset.k]; l.ingredient_id = Number(r.querySelector("select").value); l.qty = r.querySelector("input").value; }); }
+$("recAdd").onclick = () => { pull(); const first = ings.find(i => i.active); if(first){ recLines.push({ ingredient_id: first.id, qty: "" }); drawLines(); } };
+$("recLines").onclick = e => { const x = e.target.closest("[data-x]"); if(!x) return; pull(); recLines.splice(Number(x.closest(".rl").dataset.k), 1); drawLines(); };
+$("recCancel").onclick = () => $("recDlg").close();
+$("recOk").onclick = async () => {
+  pull();
+  const lines = recLines.filter(l => String(l.qty).trim() !== "").map(l => ({ ingredient_id: l.ingredient_id, qty: Number(l.qty) }));
+  const sizes = $("recAll").checked ? recCur.prices.map(p => p.size || "Regular") : [$("recSize").value];
+  try{
+    for(const size of sizes) await api("/api/stock/recipes/" + recCur.id, { method: "PUT", body: { size, lines } });
+    $("recDlg").close(); toast("Recipe saved"); loadRecipes();
+  }catch(e){ toast(e.message, true); }
+};
+
+/* ---------- suppliers (Step 148) ---------- */
+const rs = n => "Rs " + Math.round(n).toLocaleString("en-US");
+function drawSupBadge(d){ $("supBadge").innerHTML = d.totalOwed > 0 ? ` <span class="badge out">${rs(d.totalOwed)}</span>` : ""; }
+function drawSup(d){
+  $("supBadge").innerHTML = d.totalOwed > 0 ? ` <span class="badge out">${rs(d.totalOwed)}</span>` : "";
+  $("supList2").innerHTML = d.suppliers.length ? `<div class="note">Total baqi: <b>${rs(d.totalOwed)}</b></div>` + d.suppliers.map(s => `
+    <div class="card ${s.owed > 0 ? "low" : ""}" data-s="${esc(s.supplier)}"><div class="irow"><div class="nm">${esc(s.supplier)}<br><small>Liya ${rs(s.bought)} · diya ${rs(s.paid)}</small></div>
+      <div class="qty">${s.owed > 0 ? rs(s.owed) + " <small>baqi</small>" : "<small>Hisaab saaf</small>"}</div><button class="btn" data-st="1">Statement</button>${s.owed > 0 ? `<button class="btn go" data-pay="1">Pay</button>` : ""}</div>
+      <div class="stmt" hidden></div>
+      ${s.payments.length ? `<small>Aakhri payments: ${s.payments.map(p => esc(p.date) + " " + rs(p.amount)).join(", ")}</small>` : ""}</div>`).join("")
+    : `<div class="empty">Abhi koi supplier ka hisaab nahi. Received mein "Bought from" aur "Paid in total" likhein.</div>`;
+}
+async function loadSup(){ try{ drawSup(await api("/api/stock/suppliers/ledger")); }catch(e){ toast(e.message, true); } }
+/* Step 150: statement of one supplier (every purchase and payment with the balance), Copy / WhatsApp / Excel */
+const stTexts = {};
+async function openStatement(card){
+  const box = card.querySelector(".stmt"), name = card.dataset.s;
+  if(!box.hidden){ box.hidden = true; return; }
+  box.hidden = false; box.innerHTML = "<small>Loading...</small>";
+  try{
+    const d = await api("/api/stock/suppliers/statement?supplier=" + encodeURIComponent(name));
+    const shown = d.lines.slice(-40).reverse(), older = d.lines.length - shown.length;
+    stTexts[name] = `${d.supplier} ka hisaab:\nLiya ${rs(d.bought)}, diya ${rs(d.paid)}, baqi ${rs(d.owed)}\n` + d.lines.slice(-15).map(l => `${l.date} ${l.what}: ${l.kind === "payment" ? "diye " + rs(l.paid) : "liya " + rs(l.bought) + (l.paid < l.bought ? " (diye " + rs(l.paid) + ")" : "")}`).join("\n");
+    box.innerHTML = (shown.length ? `<div class="card">${shown.map(l => `<div class="mv"><span class="d ${l.kind === "payment" ? "p" : "n"}">${l.kind === "payment" ? "-" : "+"}${rs(l.kind === "payment" ? l.paid : l.bought - l.paid)}</span><span class="w"><b>${esc(l.what)}</b><br><small>${esc(l.date)}${l.kind === "purchase" ? " · liya " + rs(l.bought) + ", diye " + rs(l.paid) : ""} · baqi ${rs(l.balance)}${l.staff ? " · " + esc(l.staff) : ""}</small></span>${l.kind === "payment" ? `<button class="btn bad" data-stundo="${l.id}" data-amt="${l.paid}">Undo</button>` : ""}</div>`).join("")}</div>` : `<small>Koi line nahi</small>`)
+      + (older > 0 ? `<div class="note">${older} purani line(s) sirf Excel file mein.</div>` : "")
+      + `<div class="irow" style="gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn" data-stcopy="1">Copy</button><a class="btn" data-stwa="1" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">WhatsApp</a><a class="btn" data-stx="1" download style="text-decoration:none;color:inherit">Excel</a></div>`;
+    box.querySelector("[data-stwa]").href = "https://wa.me/?text=" + encodeURIComponent(stTexts[name]);
+    box.querySelector("[data-stx]").href = POS.link("/api/stock/suppliers/statement?format=csv&supplier=" + encodeURIComponent(name));
+  }catch(e){ box.hidden = true; toast(e.message, true); }
+}
+$("supList2").onclick = async e => {
+  const st = e.target.closest("button[data-st]");
+  if(st){ openStatement(st.closest(".card")); return; }
+  const un = e.target.closest("button[data-stundo]");
+  if(un){
+    if(!confirm(`Rs ${un.dataset.amt} ki ye payment wapas karein?\nIs supplier ka baqi dobara barh jayega.\n(Agar ye drawer ke cash se thi aur din khula hai to drawer ka Cash out bhi hat jayega.)`)) return;
+    try{ const r = await api("/api/stock/suppliers/payments/" + un.dataset.stundo + "/undo", { method: "POST", body: {} }); drawSup(r); toast(r.drawerKept ? "Undone. Drawer ka Cash out raha (din band ho chuka)" : r.drawerRemoved ? "Undone, drawer ka Cash out bhi hat gaya" : "Undone"); }catch(err){ toast(err.message, true); }
+    return;
+  }
+  const cp = e.target.closest("button[data-stcopy]");
+  if(cp){ try{ await navigator.clipboard.writeText(stTexts[cp.closest(".card").dataset.s] || ""); toast("Copied"); }catch{ toast("Copy nahi hui; WhatsApp button istemal karein", true); } return; }
+  const b = e.target.closest("button[data-pay]"); if(!b) return;
+  const name = b.closest(".card").dataset.s, v = prompt(`${name}: kitne rupay diye? (Rs)`); if(v === null || v.trim() === "") return;
+  const fromDrawer = confirm(`Rs ${v} drawer ke cash se diye?\nOK = drawer mein Cash out likhein\nCancel = drawer se nahi (sirf supplier ka hisaab)`);
+  try{ drawSup(await api("/api/stock/suppliers/pay", { method: "POST", body: { supplier: name, amount: v, from_drawer: fromDrawer } })); toast("Saved"); }catch(err){ toast(err.message, true); }
+};
+
+/* ---------- buy list (Step 146) ---------- */
+let buyText = "";
+async function loadBuy(){
+  try{
+    const d = await api("/api/stock/shopping?days=" + encodeURIComponent($("buyDays").value || 3));
+    $("buyNote").textContent = d.items.length ? `Pichle ${d.basedOnDays} din ki bikri se andaza, ${d.days} din ke liye.${d.estTotal ? " Andaza kharcha: Rs " + d.estTotal.toLocaleString("en-US") : ""}` : "Abhi kuch mangwane ki zaroorat nahi.";
+    $("buyList").innerHTML = d.items.map(i => `<div class="card ${i.status === "out" ? "out" : i.status === "low" ? "low" : ""}"><div class="irow"><div class="nm">${esc(i.name)} <span class="badge ${i.status === "soon" ? "ok" : i.status}">${{ out: "Khatam", low: "Kam", soon: "Jald" }[i.status]}</span><br><small>Hai ${num(i.qty)} ${esc(i.unit)}${i.daysLeft !== null ? " · " + i.daysLeft + " din chalega" : ""}${i.supplier ? " · " + esc(i.supplier) : ""}</small></div>
+      <div class="qty">${num(i.buy)} <small>${esc(i.unit)}</small>${i.estCost ? `<br><small>≈ Rs ${i.estCost.toLocaleString("en-US")}</small>` : ""}</div></div></div>`).join("");
+    buyText = d.items.length ? "Maal mangwana hai:\n" + d.items.map(i => `- ${i.name}: ${num(i.buy)} ${i.unit}`).join("\n") : "";
+    $("buyWa").href = buyText ? "https://wa.me/?text=" + encodeURIComponent(buyText) : "#";
+  }catch(e){ toast(e.message, true); }
+}
+$("buyDays").onchange = loadBuy;
+$("buyCopy").onclick = async () => { if(!buyText){ toast("List khali hai", true); return; } try{ await navigator.clipboard.writeText(buyText); toast("Copied"); }catch{ toast("Copy nahi hui; WhatsApp button istemal karein", true); } };
+
+/* ---------- margins (Step 144) ---------- */
+function drawMargins(d){
+  $("marT").value = d.target; $("marBadge").innerHTML = d.lowCount ? ` <span class="badge out">${d.lowCount}</span>` : "";
+  $("marList").innerHTML = d.items.length ? `<div class="note"><b>${d.lowCount}</b> piece(s) below ${d.target}% margin</div>` + d.items.map(x => `
+    <div class="card ${x.low ? "out" : ""}"><div class="irow"><div class="nm">${esc(x.item)} <small>${esc(x.size)}</small><br><small>${x.deal ? `<b>Deal</b> · cost Rs ${num(x.cost)}${x.averaged ? ` (average of the choices; dearest choices Rs ${num(x.costMax)})` : ""}${x.missingCost ? ` · no cost for: ${esc((x.missingParts || []).join(", "))}` : ""}` : `Cost Rs ${num(x.cost)}${x.missingCost ? ` · ${x.missingCost} ingredient(s) without cost` : ""}`}${x.costChangePct ? ` · since last sale <b style="color:${x.costChangePct > 0 ? "var(--accent)" : "var(--ok)"}">${x.costChangePct > 0 ? "▲ +" : "▼ "}${x.costChangePct}%</b>` : ""}</small></div>
+      <div class="qty">${x.margin === undefined ? "—" : x.margin + "%"}<br><small>Price Rs ${num(x.price)}${x.profit !== undefined ? " · profit Rs " + num(x.profit) : ""}</small>${x.suggested ? `<br><small style="color:var(--accent)"><b>Suggested price Rs ${x.suggested}</b></small>` : ""}</div></div></div>`).join("")
+    : `<div class="empty">No item has a recipe and ingredient costs yet.</div>`;
+}
+async function loadMargins(){ try{ drawMargins(await api("/api/stock/margins")); }catch(e){ toast(e.message, true); } }
+$("marSave").onclick = async () => { try{ drawMargins(await api("/api/stock/margins/target", { method: "PUT", body: { pct: $("marT").value } })); toast("Saved"); }catch(e){ toast(e.message, true); } };
+
+/* ---------- history ---------- */
+const KIND = { sale: "Sale", restore: "Order cancelled / changed", purchase: "Received", waste: "Wasted", count: "Counted" };
+async function loadHist(){
+  const f = $("hFilter").value;
+  const rows = await api("/api/stock/moves?limit=150" + (f ? "&ingredient=" + f : ""));
+  $("hist").innerHTML = rows.length ? `<div class="card">${rows.map(m => `<div class="mv"><span class="d ${m.delta > 0 ? "p" : "n"}">${m.delta > 0 ? "+" : ""}${num(m.delta)} ${esc(m.unit)}</span><span class="w"><b>${esc(m.ingredient)}</b> · ${KIND[m.kind] || m.kind}${m.order_no ? " #" + m.order_no : ""}${m.note ? " · " + esc(m.note) : ""}${m.supplier ? " · from " + esc(m.supplier) : ""}${m.paid !== null && m.paid !== undefined ? " · Rs " + num(m.paid) : ""}${m.staff ? " · " + esc(m.staff) : ""}</span><small>${new Date(m.at).toLocaleString("en-GB", { hour12: false }).replace(",", "")}</small>${m.undoable ? `<button class="btn bad" data-undo="${m.id}">Undo</button>` : ""}</div>`).join("")}</div>` : `<div class="empty">No stock movement yet</div>`;
+}
+$("hFilter").onchange = loadHist;
+$("hist").onclick = async e => {
+  const b = e.target.closest("button[data-undo]"); if(!b) return;
+  if(!confirm("Undo this Received entry? The quantity is taken off again and the cost goes back to what it was.")) return;
+  try{ const r = await api(`/api/stock/moves/${b.dataset.undo}/undo`, { method: "POST" }); toast((r.costRestored ? "Undone, cost restored" : "Undone") + (r.drawerRemoved ? ". Drawer Cash out removed." : r.drawerKept ? ". Drawer Cash out kept (that day is closed)." : "")); loadStock(); loadHist(); }
+  catch(err){ toast(err.message, true); }
+};
+
+function connect(){
+  const ws = new WebSocket(POS.wsUrl());
+  ws.onopen = () => { $("dot").classList.add("on"); loadStock().catch(() => {}); };
+  ws.onclose = () => { $("dot").classList.remove("on"); setTimeout(connect, 2000); };
+  ws.onmessage = ev => {
+    const m = JSON.parse(ev.data);
+    if(m.type === "stock_changed" || m.type === "menu_changed"){
+      loadStock().catch(() => {});
+      if($("pHist").classList.contains("on")) loadHist();
+    }
+  };
+}
+POS.ready.then(() => {
+  const u = POS.user();
+  if(!u || !POS.is("cashier")){ location.replace("/cashier.html"); return; }
+  mgr = POS.is();
+  $("addIng").style.display = mgr ? "" : "none"; $("tRec").style.display = mgr ? "" : "none"; $("tMar").style.display = mgr ? "" : "none"; $("tSup").style.display = mgr ? "" : "none";
+  loadStock().catch(e => toast(e.message, true)); connect();
+});
+</script>
+</body>
+</html>

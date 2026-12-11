@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#2b2420">
+<title>Reservations</title>
+<style>
+  :root{--bg:#f4efe8;--panel:#fffaf3;--ink:#2b2420;--muted:#7d7066;--line:#e0d6ca;--accent:#c93c26;--ok:#2f8f4e;--warn:#d98a14;--res:#6b4bb8}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif}
+  button{font:inherit;cursor:pointer}
+  button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #1b6fd1;outline-offset:1px}
+  header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--ink);color:#fff;position:sticky;top:0;z-index:5}
+  header h1{margin:0;font-size:19px}header a{color:#fff;font-size:14px}
+  .dot{width:11px;height:11px;border-radius:50%;background:#e5472f}.dot.on{background:#4fae6a}
+  .wrap{max-width:760px;margin:0 auto;padding:12px}
+  .bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+  .bar input[type=date]{padding:9px;border:1px solid var(--line);border-radius:8px;font:inherit}
+  .primary{padding:11px 16px;border:0;border-radius:10px;background:var(--accent);color:#fff;font-weight:800}
+  .ghost{padding:9px 12px;border:1px solid var(--line);background:#fff;border-radius:8px;font-weight:600}
+  .card{background:var(--panel);border:1px solid var(--line);border-left:6px solid var(--res);border-radius:12px;padding:10px 12px;margin:8px 0}
+  .card.seated{border-left-color:var(--ok);opacity:.85}.card.cancelled,.card.no_show{border-left-color:#b9aea3;opacity:.65}
+  .card.late{border-left-color:var(--accent)}
+  .top{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+  .time{font-size:22px;font-weight:800}.who{font-size:17px;font-weight:700}
+  .meta{color:var(--muted);font-size:14px;margin-top:3px}
+  .badge{font-size:12px;font-weight:700;border-radius:10px;padding:2px 9px;background:#eee}
+  .badge.late{background:#fde5df;color:var(--accent)}.badge.seated{background:#dff3e5;color:var(--ok)}.badge.tbl{background:#ece6fa;color:var(--res)}
+  .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.acts button{flex:1;min-width:84px;padding:9px 6px;border:1px solid var(--line);border-radius:8px;background:#fff;font-weight:700}
+  .acts .go{background:var(--ok);color:#fff;border-color:var(--ok)}.acts .bad{color:#a3271a}
+  .acts a.wa{flex:1;min-width:84px;padding:9px 6px;border:1px solid var(--line);border-radius:8px;background:#fff;font-weight:700;color:inherit;text-decoration:none;text-align:center}
+  .empty{color:var(--muted);text-align:center;padding:30px}
+  dialog{border:0;border-radius:14px;padding:18px;width:min(94vw,440px)}
+  dialog::backdrop{background:rgba(0,0,0,.5)}
+  dialog h3{margin:0 0 8px}
+  dialog label{display:block;font-size:14px;color:var(--muted);margin-top:8px}
+  dialog input,dialog select,dialog textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;font:inherit;margin-top:3px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:10px;display:none;z-index:9;max-width:92vw}
+  .toast.err{background:#a3271a}
+</style>
+</head>
+<body>
+<header><span class="dot" id="dot"></span><h1>Reservations</h1><a href="/tables.html" style="margin-left:auto">Tables</a><a href="/cashier.html">Back to cashier</a></header>
+<div class="wrap">
+  <div class="bar">
+    <button class="ghost" id="prev" aria-label="Previous day">&lt;</button>
+    <input type="date" id="day">
+    <button class="ghost" id="next" aria-label="Next day">&gt;</button>
+    <button class="ghost" id="todayBtn">Today</button>
+    <button class="primary" id="add" style="margin-left:auto">+ New booking</button>
+  </div>
+  <div id="sum" style="color:var(--muted);font-size:14px;margin-bottom:4px"></div>
+  <div id="list"></div>
+</div>
+
+<dialog id="fDlg">
+  <h3 id="fTitle">New booking</h3>
+  <label>Guest name<input id="fName" maxlength="40"></label>
+  <div class="two"><label>Phone (optional)<input id="fPhone" type="tel" maxlength="20"></label><label>People<input id="fParty" type="number" min="1" max="99" value="2"></label></div>
+  <div class="two"><label>Date<input id="fDate" type="date"></label><label>Time<input id="fTime" type="time" step="900"></label></div>
+  <label>Table <span id="fTblHint" style="font-weight:400"></span><span id="fTblBox"></span></label>
+  <label id="fRepBox">Repeat<select id="fRepeat"><option value="1">Just this once</option><option value="4">Every week, 4 weeks</option><option value="8">Every week, 8 weeks</option><option value="12">Every week, 12 weeks</option></select></label>
+  <label>Note (optional)<input id="fNote" maxlength="200" placeholder="Birthday, high chair, window..."></label>
+  <div style="display:flex;gap:8px;margin-top:12px"><button class="primary" id="fSave" style="flex:2">Save</button><button class="ghost" style="flex:1" onclick="fDlg.close()">Close</button></div>
+</dialog>
+
+<dialog id="sDlg">
+  <h3 id="sTitle">Seat the guests</h3>
+  <div id="sInfo" style="font-size:14px;color:var(--muted)"></div>
+  <label>Table<span id="sBox"></span></label>
+  <div style="display:flex;gap:8px;margin-top:12px"><button class="primary" id="sGo" style="flex:2">Seat and start the order</button><button class="ghost" style="flex:1" onclick="sDlg.close()">Close</button></div>
+</dialog>
+<div class="toast" id="toast"></div>
+
+<script src="/auth.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad = n => String(n).padStart(2, "0");
+const ymd = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+const shift = (s, n) => { const [y, m, d] = s.split("-").map(Number); return ymd(new Date(y, m - 1, d + n)); };
+const t12 = t => { const h = Number(t.slice(0, 2)); return (h % 12 || 12) + ":" + t.slice(3) + (h < 12 ? " am" : " pm"); };
+// Step 51: WhatsApp reminder. wa.me wants the country code with no + or spaces; Pakistan (92) is assumed when there is none.
+function waNumber(phone){
+  const raw = String(phone || "").trim(), d = raw.replace(/\D/g, "");
+  if(d.length < 7) return "";
+  if(raw.startsWith("+")) return d;
+  if(d.startsWith("00")) return d.slice(2);
+  if(d.startsWith("0")) return "92" + d.slice(1);
+  if(d.length === 10) return "92" + d;
+  return d;
+}
+let shopName = "";
+function waLink(r){
+  const n = waNumber(r.phone); if(!n) return "";
+  const text = `Assalam o Alaikum ${r.name}, this is a reminder of your table booking${shopName ? " at " + shopName : ""}: ${r.party} ${r.party === 1 ? "person" : "people"} on ${niceDate(r.date)} at ${t12(r.time)}. Please reply to confirm. Thank you!`;
+  return `https://wa.me/${n}?text=${encodeURIComponent(text)}`;
+}
+const niceDate = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }); };
+let day = null, srvToday = null, list = [], tables = { configured: false, tables: [] }, editing = null, seating = null;
+
+function toast(msg, err){ const t = $("toast"); t.textContent = msg; t.className = "toast" + (err ? " err" : ""); t.style.display = "block"; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = "none", 3800); }
+async function api(url, opts){
+  const r = await fetch(url, opts && { ...opts, headers:{"Content-Type":"application/json"}, body: JSON.stringify(opts.body) });
+  const d = await r.json().catch(() => ({}));
+  if(!r.ok) throw new Error(d.error || "Request failed");
+  return d;
+}
+const lateNow = r => { if(r.status !== "booked" || r.date !== srvToday) return false; const n = new Date(); return n.getHours() * 60 + n.getMinutes() > Number(r.time.slice(0, 2)) * 60 + Number(r.time.slice(3)) + 15; };
+
+// Step 141: the browser tab title shows how many of today's bookings are late (guest 15+ minutes past the booked time and not seated),
+// e.g. "(2 late) Reservations", and the list redraws every minute so "Late" appears on time without pressing anything.
+function titleFor(n){ return (n > 0 ? "(" + n + " late) " : "") + "Reservations"; }
+setInterval(() => { if(typeof list !== "undefined" && list) render(); }, 60000);
+async function load(){
+  const d = await api("/api/reservations?date=" + day);
+  srvToday = d.today; list = d.reservations; render();
+  try{ tables = await api("/api/tables"); }catch(e){}
+}
+function render(){
+  $("day").value = day;
+  const waiting = list.filter(r => r.status === "booked");
+  $("sum").textContent = niceDate(day) + (day === srvToday ? " (today)" : "") + " · " + waiting.length + " waiting · " + waiting.reduce((a, r) => a + r.party, 0) + " people";
+  document.title = titleFor(list.filter(lateNow).length);
+  $("list").innerHTML = list.length ? list.map(card).join("") : `<div class="empty">No bookings for this day.</div>`;
+}
+function card(r){
+  const late = lateNow(r);
+  const badge = r.status === "booked" ? (late ? `<span class="badge late">Late</span>` : "") : r.status === "seated" ? `<span class="badge seated">Seated</span>` : `<span class="badge">${r.status === "no_show" ? "No-show" : "Cancelled"}</span>`;
+  const acts = r.status === "booked"
+    ? (r.date === srvToday ? `<button class="go" data-a="seat" data-id="${r.id}">Seat</button>` : "") + (waLink(r) ? `<a class="wa" href="${waLink(r)}" target="_blank" rel="noopener">WhatsApp</a>` : "") + `<button data-a="edit" data-id="${r.id}">Edit</button>` + (r.date === srvToday ? `<button class="bad" data-a="no_show" data-id="${r.id}">No-show</button>` : "") + `<button class="bad" data-a="cancelled" data-id="${r.id}">Cancel</button>` + (r.series ? `<button class="bad" data-a="series" data-id="${r.id}">Cancel this and later</button>` : "")
+    : r.status === "seated" ? `<button data-a="order" data-id="${r.id}">Open table ${esc(r.table)}</button>`
+    : `<button data-a="booked" data-id="${r.id}">Restore</button>`;
+  return `<div class="card ${r.status}${late ? " late" : ""}"><div class="top"><span class="time">${t12(r.time)}</span><span class="who">${esc(r.name)}</span><span class="badge">${r.party} ${r.party === 1 ? "person" : "people"}</span>${r.series ? `<span class="badge">Weekly</span>` : ""}${r.table ? `<span class="badge tbl">Table ${esc(r.table)}</span>` : `<span class="badge">No table yet</span>`}${badge}</div>
+    ${r.phone || r.note ? `<div class="meta">${r.phone ? `<a href="tel:${esc(r.phone)}">${esc(r.phone)}</a>` : ""}${r.phone && r.note ? " · " : ""}${esc(r.note)}</div>` : ""}<div class="acts">${acts}</div></div>`;
+}
+
+/* table picker: a list when tables exist, otherwise free text */
+function picker(id, selected, onlyFree){
+  if(tables.configured){
+    const opts = tables.tables.filter(t => !onlyFree || t.state === "free" || t.name === selected);
+    return `<select id="${id}">${onlyFree ? "" : `<option value="">No table yet</option>`}${opts.map(t => `<option value="${esc(t.name)}"${t.name === selected ? " selected" : ""}>${esc(t.name)}${t.seats ? " (" + t.seats + " seats)" : ""}${t.state !== "free" ? " - busy now" : ""}</option>`).join("")}</select>`;
+  }
+  return `<input id="${id}" maxlength="12" value="${esc(selected || "")}" placeholder="${onlyFree ? "Table number" : "Optional"}">`;
+}
+function openForm(r){
+  editing = r || null;
+  $("fTitle").textContent = r ? "Change booking" : "New booking";
+  $("fName").value = r ? r.name : ""; $("fPhone").value = r ? r.phone : ""; $("fParty").value = r ? r.party : 2;
+  $("fDate").value = r ? r.date : day; $("fTime").value = r ? r.time : ""; $("fNote").value = r ? r.note : "";
+  $("fTblBox").innerHTML = picker("fTable", r ? r.table : "", false);
+  $("fRepeat").value = "1"; $("fRepBox").style.display = r ? "none" : "";
+  $("fTblHint").textContent = ""; fDlg.showModal();
+}
+$("add").onclick = () => openForm(null);
+$("fSave").onclick = async () => {
+  const body = { name:$("fName").value, phone:$("fPhone").value, party:$("fParty").value, date:$("fDate").value, time:$("fTime").value, table:$("fTable").value, note:$("fNote").value };
+  if(!editing) body.repeat_weeks = $("fRepeat").value;
+  try{
+    let res = null;
+    if(editing) await api("/api/reservations/" + editing.id, { method:"PUT", body }); else res = await api("/api/reservations", { method:"POST", body });
+    fDlg.close(); day = body.date; await load();
+    if(res && res.repeats){ const k = res.repeats.skipped; toast(`Saved ${res.repeats.created} weekly bookings` + (k.length ? `. Skipped (table taken): ${k.map(x => x.date).join(", ")}` : ""), k.length > 0); }
+    else toast("Saved");
+  }catch(err){ toast(err.message, true); }
+};
+
+async function setStatus(id, status, table){
+  try{ const r = await api("/api/reservations/" + id + "/status", { method:"POST", body:{ status, table } }); await load(); return r; }
+  catch(err){ toast(err.message, true); }
+}
+$("list").onclick = async e => {
+  const b = e.target.closest("button[data-a]"); if(!b) return;
+  const r = list.find(x => x.id == b.dataset.id), a = b.dataset.a; if(!r) return;
+  if(a === "edit") return openForm(r);
+  if(a === "series"){
+    if(!confirm("Cancel this booking and all later weekly bookings of " + r.name + "?")) return;
+    try{ const d = await api("/api/reservations/" + r.id + "/cancel-series", { method:"POST", body:{} }); toast(d.cancelled + " bookings cancelled"); await load(); }catch(err){ toast(err.message, true); }
+    return;
+  }
+  if(a === "order") return location.href = "/cashier.html?table=" + encodeURIComponent(r.table);
+  if(a === "seat"){
+    seating = r; $("sTitle").textContent = "Seat " + r.name;
+    $("sInfo").textContent = r.party + " people at " + t12(r.time) + (r.table ? " · booked table " + r.table : "");
+    $("sBox").innerHTML = picker("sTable", r.table || "", true); sDlg.showModal(); return;
+  }
+  if(a === "cancelled" && !confirm("Cancel the booking for " + r.name + "?")) return;
+  if(a === "no_show" && !confirm(r.name + " did not come? Mark as no-show.")) return;
+  const done = await setStatus(r.id, a); if(done) toast(a === "booked" ? "Booking restored" : "Done");
+};
+$("sGo").onclick = async () => {
+  const table = $("sTable").value; if(!table) return toast("Choose a table", true);
+  const r = await setStatus(seating.id, "seated", table);
+  if(r){ sDlg.close(); location.href = "/cashier.html?table=" + encodeURIComponent(r.table); }
+};
+
+$("prev").onclick = () => { day = shift(day, -1); load().catch(err => toast(err.message, true)); };
+$("next").onclick = () => { day = shift(day, 1); load().catch(err => toast(err.message, true)); };
+$("todayBtn").onclick = () => { day = srvToday || ymd(new Date()); load().catch(err => toast(err.message, true)); };
+$("day").onchange = () => { if($("day").value){ day = $("day").value; load().catch(err => toast(err.message, true)); } };
+
+function connect(){
+  const ws = new WebSocket(POS.wsUrl());
+  ws.onopen = () => { $("dot").classList.add("on"); load().catch(() => {}); };
+  ws.onclose = () => { $("dot").classList.remove("on"); setTimeout(connect, 2000); };
+  ws.onmessage = ev => { const m = JSON.parse(ev.data); if(["reservations_changed","order_new","order_updated"].includes(m.type)) load().catch(() => {}); };
+}
+setInterval(() => load().catch(() => {}), 60000);     // also refreshes the "Late" marks
+POS.ready.then(() => {
+  const u = POS.user(); if(u && u.role === "kitchen") return location.replace("/kitchen.html");
+  day = ymd(new Date());
+  api("/api/settings/printers").then(c => { shopName = String(c.shopName || "").trim(); render(); }).catch(() => {});   // only used in the WhatsApp text
+  load().then(() => { if(srvToday && day !== srvToday){ day = srvToday; return load(); } }).catch(err => toast(err.message, true));
+  connect();
+});
+</script>
+</body>
+</html>

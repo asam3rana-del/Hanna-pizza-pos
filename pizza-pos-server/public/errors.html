@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#2b2420">
+<title>Errors</title>
+<style>
+  :root{--bg:#f4efe8;--panel:#fffaf3;--ink:#2b2420;--muted:#7d7066;--line:#e0d6ca;--accent:#c93c26;--ok:#2e8b4f;--bad:#c0392b}
+  *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif}
+  header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--ink);color:#fff;position:sticky;top:0;flex-wrap:wrap}
+  header h1{margin:0;font-size:19px} header a{color:#fff;font-size:14px}
+  .wrap{max-width:900px;margin:0 auto;padding:12px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0}
+  .muted{color:var(--muted);font-size:14px}
+  .btn{padding:9px 14px;border:0;border-radius:8px;background:var(--accent);color:#fff;font-weight:700;cursor:pointer;font:inherit}
+  .btn.light{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .e{border-top:1px solid var(--line);padding:9px 0}
+  .e:first-child{border-top:0}
+  .tag{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:1px 6px;margin-right:6px;background:#efe6da}
+  .tag.server{background:#fde2dc;color:#8a2a1a} .tag.screen{background:#e3ecfb;color:#1f4f99}
+  .cnt{font-weight:800} .crash{color:var(--bad);font-weight:800}
+  pre{white-space:pre-wrap;font-size:12px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px;margin:6px 0 0;max-height:180px;overflow:auto}
+  details summary{cursor:pointer;color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<header><h1>Errors</h1><a href="/check.html" style="margin-left:auto">Shop check</a><a href="/">Home</a></header>
+<div class="wrap">
+  <div class="card">
+    <div id="sum" class="muted">Loading…</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+      <button class="btn" id="file">Download support file</button>
+      <button class="btn light" id="copy">Copy for WhatsApp</button>
+      <button class="btn light" id="clear">Clear the list</button>
+    </div>
+    <div class="muted" style="margin-top:8px">Something not working? Download the <b>support file</b> and send it to the seller on WhatsApp. It has the version, this computer, the Shop check problems, these errors and the newest log lines; no PINs, keys or customer phone numbers.</div>
+  </div>
+  <div class="card" id="list"></div>
+</div>
+<script src="/auth.js"></script>
+<script>
+// Step 265: the error list (manager)
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const when = iso => { const d = new Date(iso), m = Math.round((Date.now() - d) / 60000); return m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : d.toLocaleString(); };
+let E = [];
+async function load(){
+  try{
+    const r = await fetch("/api/errors"); const d = await r.json(); if(!r.ok) throw new Error(d.error || "Could not load");
+    E = d.errors;
+    $("sum").innerHTML = E.length ? `<b>${d.last24.n}</b> different error${d.last24.n === 1 ? "" : "s"} in the last 24 hours (${d.last24.times} time${d.last24.times === 1 ? "" : "s"}). ${E.length} kept in all.` : "<b>No errors saved.</b> Good.";
+    $("list").innerHTML = E.length ? E.map(e => `<div class="e"><span class="tag ${e.source}">${e.source === "screen" ? "Screen" : "Server"}</span><span class="cnt">${e.count > 1 ? e.count + "×" : ""}</span>
+      <span class="${/^CRASH/.test(e.message) ? "crash" : ""}">${esc(e.message)}</span>
+      <div class="muted">${when(e.last_at)}${e.count > 1 ? " · first " + when(e.first_at) : ""}${e.page ? " · " + esc(e.page) : ""}${e.staff ? " · " + esc(e.staff) : ""}</div>
+      ${e.detail ? `<details><summary>Details</summary><pre>${esc(e.detail)}</pre></details>` : ""}</div>`).join("") : '<div class="muted">Nothing here.</div>';
+  }catch(e){ $("sum").textContent = e.message; }
+}
+$("file").onclick = async () => {
+  try{
+    const r = await fetch("/api/errors/support-file"); if(!r.ok) throw new Error("Could not make the file");
+    const blob = await r.blob(), a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = (r.headers.get("Content-Disposition") || "").match(/filename="([^"]+)"/)?.[1] || "pizza-pos-support.txt";
+    document.body.appendChild(a); a.click(); a.remove();
+  }catch(e){ alert(e.message); }
+};
+$("copy").onclick = async () => {
+  const top = E.slice(0, 8).map(e => `- ${e.count > 1 ? e.count + "x " : ""}[${e.source}${e.page ? " " + e.page : ""}] ${e.message} (${when(e.last_at)})`).join("\n");
+  const text = `Pizza POS errors (${new Date().toLocaleString()}):\n${top || "none"}`;
+  try{ await navigator.clipboard.writeText(text); $("copy").textContent = "Copied"; setTimeout(() => $("copy").textContent = "Copy for WhatsApp", 1500); }
+  catch(e){ prompt("Copy this:", text); }
+};
+$("clear").onclick = async () => { if(!confirm("Clear the error list? (Do this after the problem is fixed.)")) return; await fetch("/api/errors", { method: "DELETE" }); load(); };
+POS.ready.then(() => { if(!POS.is()) { location.replace("/"); return; } load(); });
+</script>
+</body>
+</html>

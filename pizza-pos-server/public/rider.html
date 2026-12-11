@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#2b2420">
+<title>My deliveries</title>
+<style>
+  :root{--bg:#f4efe8;--panel:#fffaf3;--ink:#2b2420;--muted:#7d7066;--line:#e0d6ca;--accent:#c93c26;--ok:#2e8b4f}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif}
+  button{font:inherit;cursor:pointer}
+  button:focus-visible,a:focus-visible{outline:3px solid #1b6fd1;outline-offset:1px}
+  header{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--ink);color:#fff;position:sticky;top:0;z-index:5;flex-wrap:wrap}
+  header h1{margin:0;font-size:19px}
+  .wrap{max-width:640px;margin:0 auto;padding:10px}
+  .cash{background:#fff;border:2px solid var(--ok);border-radius:12px;padding:10px 12px;margin:8px 0;font-size:16px}
+  .cash.zero{border-color:var(--line);color:var(--muted)}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0;border-left:6px solid var(--line)}
+  .card.out{border-left-color:#1b6fd1}.card.ready{border-left-color:var(--ok)}.card.wait{border-left-color:#d99a00}.card.failed{border-left-color:var(--accent)}.card.done{border-left-color:var(--line);opacity:.8}
+  .top{display:flex;align-items:baseline;gap:8px}.no{font-size:22px;font-weight:800}
+  .st{margin-left:auto;font-size:13px;font-weight:700;padding:3px 8px;border-radius:999px;background:#eee}
+  .out .st{background:#d6e6fb;color:#123f78}.ready .st{background:#cdeed8;color:#1c6a37}.wait .st{background:#fde7bd;color:#8a5600}.failed .st{background:#fbd9d2;color:#9a2514}
+  .addr{font-size:17px;font-weight:600;margin:6px 0}
+  .meta{color:var(--muted);font-size:14px;margin:3px 0}
+  .links{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+  .links a{padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);text-decoration:none;font-weight:600}
+  .items{font-size:15px;margin:6px 0}
+  .money{font-size:18px;font-weight:800;margin:6px 0}
+  .btns{display:flex;gap:8px;margin-top:8px}
+  .btns button{flex:1;padding:13px;border-radius:10px;border:1px solid var(--line);background:#fff;font-weight:700;font-size:16px}
+  .btns .go{background:var(--ok);border-color:var(--ok);color:#fff}
+  .btns .bad{color:var(--accent)}
+  .empty{text-align:center;color:var(--muted);padding:30px 10px}
+  .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;display:none;z-index:20;max-width:90%}
+  .toast.err{background:var(--accent)}
+</style>
+</head>
+<body>
+<header><h1 id="title">My deliveries</h1></header>
+<div class="wrap">
+  <div id="cash" class="cash zero" role="status">…</div>
+  <div id="list"><div class="empty">Loading…</div></div>
+  <p class="meta" style="text-align:center">The list refreshes by itself every 15 seconds.</p>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script src="/auth.js"></script>
+<script>
+// Step 243: the rider's own screen. Shows only the orders given to this rider, with Picked up / Delivered / Could not deliver,
+// and the cash he still has to hand to the cashier. It changes nothing else.
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money = n => "Rs " + Math.round(n).toLocaleString("en-US");
+function toast(m, err){ const t = $("toast"); t.textContent = m; t.className = "toast" + (err ? " err" : ""); t.style.display = "block"; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = "none", 3500); }
+async function api(url, body){
+  const r = await fetch(url, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : undefined);
+  const d = await r.json().catch(() => ({})); if(!r.ok) throw new Error(d.error || "Request failed"); return d;
+}
+function waNum(p){ let d = String(p || "").replace(/\D/g, ""); if(d.startsWith("0092")) d = d.slice(2); else if(d.startsWith("0")) d = "92" + d.slice(1); return d.length >= 11 ? d : ""; }
+function itemsText(o){
+  const its = o.items || [];
+  return its.filter(i => !i.parent_id).map(i => {
+    const kids = its.filter(c => c.parent_id === i.id).map(c => c.part ? (c.share > 0 && c.share < 1 ? "½ " : c.qty + "× ") + esc(c.item_name) + its.filter(g => g.parent_id === c.id).map(g => " + " + esc(g.item_name)).join("") : "+ " + esc(c.item_name));
+    return `${i.qty}× ${esc(i.item_name)}${i.size && i.size !== "Regular" ? " (" + esc(i.size) + ")" : ""}${kids.length ? " [" + kids.join(", ") + "]" : ""}${i.note ? " <i>(" + esc(i.note) + ")</i>" : ""}`;
+  }).join("<br>");
+}
+const state = o => o.delivery_status === "out" ? ["out", "Out with you"] : o.delivery_status === "assigned" ? (o.ready ? ["ready", "Ready: pick up"] : ["wait", "Kitchen still cooking"])
+  : o.delivery_status === "failed" ? ["failed", "Could not deliver"] : ["done", o.due > 0 ? "Delivered: cash to hand in" : "Delivered"];
+let lastIds = null;
+function draw(d){
+  $("title").textContent = "My deliveries · " + d.rider.name;
+  const c = $("cash");
+  c.className = "cash" + (d.toCollect > 0 ? "" : " zero");
+  c.innerHTML = d.toCollect > 0 ? `Cash to hand to the cashier: <b>${money(d.toCollect)}</b> (${d.toCollectCount} order${d.toCollectCount === 1 ? "" : "s"})` : "No cash to hand in.";
+  if(d.deliveredToday) c.innerHTML += `<div class="meta">Delivered today: ${d.deliveredToday}</div>`;
+  if(d.fuel && d.fuel.due) c.innerHTML += `<div class="meta">Petrol today: ${money(d.fuel.due)} for ${d.fuel.trips} trip${d.fuel.trips === 1 ? "" : "s"}${d.fuel.paid ? " · paid " + money(d.fuel.paid) : ""}${d.fuel.left ? " · <b>still to get " + money(d.fuel.left) + "</b>" : ""}</div>`;   // Step 249
+  const ids = d.orders.filter(o => o.delivery_status === "assigned").map(o => o.id);
+  if(lastIds && ids.some(x => !lastIds.includes(x))){ toast("New delivery given to you"); try{ if(navigator.vibrate) navigator.vibrate([200, 100, 200]); }catch(e){} }
+  lastIds = ids;
+  $("list").innerHTML = d.orders.length ? d.orders.map(o => {
+    const [cls, label] = state(o), wa = waNum(o.phone);
+    const map = o.address ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(o.address + (o.delivery_zone ? ", " + o.delivery_zone : "")) : "";
+    const btn = o.delivery_status === "assigned" ? `<button class="go" data-a="out" data-id="${o.id}"${o.ready ? "" : " disabled"}>Picked up</button>`
+      : o.delivery_status === "out" ? `<button class="go" data-a="delivered" data-id="${o.id}">Delivered</button><button class="bad" data-a="failed" data-id="${o.id}">Could not deliver</button>` : "";
+    return `<div class="card ${cls}"><div class="top"><span class="no">#${o.order_no}</span><span>${esc(o.customer_name || "")}</span><span class="st">${label}</span></div>
+      <div class="addr">${o.delivery_zone ? "<b>" + esc(o.delivery_zone) + "</b> · " : ""}${esc(o.address || "")}</div>
+      ${o.customer_note ? `<div class="meta"><b>Customer:</b> ${esc(o.customer_note)}</div>` : ""}${o.note ? `<div class="meta"><b>Note:</b> ${esc(o.note)}</div>` : ""}
+      ${o.delivery_note && o.delivery_status === "failed" ? `<div class="meta" style="color:var(--accent)"><b>Why:</b> ${esc(o.delivery_note)}</div>` : ""}
+      <div class="links">${o.phone ? `<a href="tel:${esc(o.phone)}">Call ${esc(o.phone)}</a>` : ""}${wa ? `<a href="https://wa.me/${wa}" target="_blank" rel="noopener">WhatsApp</a>` : ""}${map ? `<a href="${esc(map)}" target="_blank" rel="noopener">Map</a>` : ""}</div>
+      <div class="items">${itemsText(o)}</div>
+      <div class="money">${o.due > 0 ? "Collect " + money(o.due) : "Already paid"}</div>
+      ${btn ? `<div class="btns">${btn}</div>` : ""}</div>`;
+  }).join("") : `<div class="empty">No deliveries for you right now.</div>`;
+}
+async function load(){ try{ draw(await api("/api/rider/me")); }catch(e){ $("list").innerHTML = `<div class="empty">${esc(e.message)}</div>`; } }
+$("list").onclick = async e => {
+  const b = e.target.closest("button[data-a]"); if(!b) return;
+  let note;
+  if(b.dataset.a === "failed"){ note = prompt("Why could it not be delivered? (e.g. customer not at home, wrong address)"); if(note === null) return; }
+  if(b.dataset.a === "delivered" && !confirm("Delivered and cash taken (if any)?")) return;
+  b.disabled = true;
+  try{ await api("/api/rider/orders/" + b.dataset.id, { action: b.dataset.a, note }); toast(b.dataset.a === "out" ? "Picked up. Drive safe." : b.dataset.a === "delivered" ? "Marked delivered" : "Marked: could not deliver. Bring it back to the shop."); }
+  catch(err){ toast(err.message, true); }
+  load();
+};
+POS.ready.then(() => {
+  const u = POS.user();
+  if(!u || u.role !== "rider"){ $("list").innerHTML = '<div class="empty">This screen is for rider logins. <a href="/delivery.html">Delivery board</a></div>'; $("cash").style.display = "none"; return; }
+  load(); setInterval(() => { if(!document.hidden) load(); }, 15000);
+  document.addEventListener("visibilitychange", () => { if(!document.hidden) load(); });
+});
+</script>
+</body>
+</html>
