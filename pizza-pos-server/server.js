@@ -528,8 +528,13 @@ app.patch("/api/orders/:id/status", (req, res) => {
   if (role !== "manager" && !(allowed || []).includes(status)) return bad(res, "Your role cannot set this status", 403);
   if (role === "kitchen" && status === "new" && cur.status !== "preparing") return bad(res, "Your role cannot set this status", 403);
   if (role !== "manager" && cur.status === "cancelled") return bad(res, "This order is cancelled", 403);
+  if (role === "kitchen" && cur.status === "completed") return bad(res, "This order is already finished (paid and handed over)", 400);   // Step 268
   if (status === "cancelled" && cur.paid > 0 && role !== "manager") return bad(res, "Only a manager can cancel a paid order", 403);
   if (status === "completed" && cur.paid < cur.total && role !== "manager") return bad(res, "Order is not fully paid yet", 400);
+  // Step 268: an order still in the kitchen (New / Cooking) cannot be marked Served / Completed by staff, or it disappears
+  // from the kitchen screen before it is cooked. The kitchen marks it Ready first (a manager can still force it).
+  if ((status === "served" || status === "completed") && ["new", "preparing"].includes(cur.status) && role !== "manager")
+    return bad(res, "The kitchen has not finished this order yet. It must be Ready first.", 400);
   if (status === "cancelled") {
     const ds = db.prepare("SELECT delivery_status ds FROM orders WHERE id = ?").get(id).ds;
     if (ds === "out" || ds === "delivered") return bad(res, ds === "out" ? "The order is out for delivery. Mark it Failed first." : "The order was delivered and cannot be cancelled.", 400);

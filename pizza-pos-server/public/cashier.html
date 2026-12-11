@@ -970,7 +970,7 @@ function renderOrders(){
     const split = (o.pay_summary || []).filter(p => p.tendered > 0);
     const mgr = POS.is();
     return `<div class="ord">
-      <div class="h"><span><span class="no">#${o.order_no}</span> ${where}${o.created_by ? ` <small style="color:var(--muted)">by ${esc(o.created_by)}</small>` : ""}${o.edit_count ? `<span class="tag">edited ${o.edit_count}×</span>` : ""}${o.rider_name && o.delivery_status ? `<span class="tag" style="background:#d6e6fa;color:#12427a">${esc(o.rider_name)} · ${o.delivery_status}</span>` : ""}</span><span><span class="badge ${o.status}">${o.status}</span>${waitTag(o)}</span></div>
+      <div class="h"><span><span class="no">#${o.order_no}</span> ${where}${o.created_by ? ` <small style="color:var(--muted)">by ${esc(o.created_by)}</small>` : ""}${o.edit_count ? `<span class="tag">edited ${o.edit_count}×</span>` : ""}${o.rider_name && o.delivery_status ? `<span class="tag" style="background:#d6e6fa;color:#12427a">${esc(o.rider_name)} · ${o.delivery_status}</span>` : ""}</span><span><span class="badge ${o.status}">${o.status}</span>${!cancelled && o.total > 0 && due <= 0.004 && ["new","preparing","ready","served"].includes(o.status) ? `<span class="tag" style="background:#d9f2e1;color:#1c6a37" title="Paid. Finishes when it is Served / handed over.">PAID</span>` : ""}${waitTag(o)}</span></div>
       ${showDt ? orderDetail(o) : shortItems(o)}
       <div>Total <b>${money(o.total)}</b> · Paid ${money(o.paid)} ${!cancelled && due>0 ? `· <span class="due">Due ${money(due)}</span>`:""}</div>
       ${split.length > 1 ? `<div class="it" style="margin:2px 0 0">${split.map(p => esc(p.method) + " " + money(p.tendered)).join(" + ")}</div>` : ""}
