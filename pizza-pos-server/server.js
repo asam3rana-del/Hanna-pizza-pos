@@ -537,7 +537,9 @@ app.patch("/api/orders/:id/status", (req, res) => {
     if (held > 0.001) return bad(res, `Customer paid Rs ${r2(held)}. A manager must use "Refund" (with cancel) to cancel this order.`, 400);
   }
   db.transaction(() => {
-    db.prepare("UPDATE orders SET status = ?, updated_at = ? WHERE id = ?").run(status, nowIso(), id);
+    // Step 268: an order that was paid before it was cooked is finished once it is served / handed over
+    const finalStatus = status === "served" && cur.paid >= cur.total - 0.004 && cur.total > 0 ? "completed" : status;
+    db.prepare("UPDATE orders SET status = ?, updated_at = ? WHERE id = ?").run(finalStatus, nowIso(), id);
     if (status === "cancelled" && cReason) db.prepare("UPDATE orders SET cancel_reason = ? WHERE id = ?").run(cReason, id);   // Step 61
     if (status === "ready") db.prepare("UPDATE orders SET ready_at = ? WHERE id = ? AND ready_at IS NULL").run(nowIso(), id);   // Step 53: first Ready only
     // cancelled before the kitchen started: the food was not made, so the stock comes back
@@ -959,7 +961,10 @@ app.post("/api/orders/:id/pay", R("cashier"), (req, res) => {
   if (nonCash > due + 0.001) return bad(res, `Card / Easypaisa / bank payments cannot be more than the amount due (Rs ${due}). Only cash can give change.`);
   const change = Math.max(0, r2(tendered - due));
   const paid = payer ? r2(order.paid + tendered - change) : r2(order.paid + tendered);   // a person's change goes back to that person
-  const status = paid >= order.total ? "completed" : order.status;
+  // Step 268: paying first (counter / takeaway) must NOT take the order away from the kitchen. A fully paid order that is still
+  // new / preparing (still in the kitchen) keeps that status; it becomes "completed" when it is Served / handed over (or delivered).
+  // Paying for an order that is already Ready still finishes it (the customer pays and takes it), as before.
+  const status = paid >= order.total && !["new", "preparing"].includes(order.status) ? "completed" : order.status;
   db.transaction(() => {
     const ins = db.prepare("INSERT INTO payments (order_id, order_no, date, at, method, tendered, applied, staff, payer) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
     for (const [method, amt] of byMethod) {

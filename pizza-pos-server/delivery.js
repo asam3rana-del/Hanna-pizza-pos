@@ -115,6 +115,8 @@ module.exports = function mount(app, { auth, R, getOrder, broadcast, today, nowI
       } else if (action === "delivered") {
         if (st !== "out") throw new HttpError(400, "The order is not out for delivery");
         db.prepare("UPDATE orders SET delivery_status = 'delivered', delivered_at = ?, updated_at = ? WHERE id = ?").run(nowIso(), nowIso(), id);
+        // Step 268: paid in advance (before cooking) -> finished once it is delivered
+        db.prepare("UPDATE orders SET status = 'completed' WHERE id = ? AND status = 'served' AND total > 0 AND paid >= total - 0.004").run(id);
         auth.audit(req.user, "delivery.delivered", `#${o.order_no} by ${o.rider_name}`);
       } else if (action === "failed") {
         if (st !== "out") throw new HttpError(400, "The order is not out for delivery");
