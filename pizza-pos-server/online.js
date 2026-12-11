@@ -53,7 +53,7 @@ function save(b) {
 }
 
 // what a visitor from the internet may open without the staff switch
-const PUBLIC_PATHS = /^\/(track\.html|api\/track\/[A-Za-z0-9]{6,40}|api\/shop|api\/shop\/logo\.png|api\/health|manifest\.json|icon-(192|512)\.png|favicon\.ico)$/;
+const PUBLIC_PATHS = /^\/(track\.html|api\/track\/[A-Za-z0-9]{6,40}|api\/shop|api\/shop\/logo\.png|api\/health|manifest\.json|icon-(192|512)\.png|favicon\.ico|theme\.css|brand\/[a-z0-9-]+\.(png|svg))$/;   // Step 266: the look (no secrets)
 const seen = { last: null, blocked: 0, allowed: 0, loginFails: 0 };
 function guard(req, res, next) {
   if (!fromInternet(req)) return next();

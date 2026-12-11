@@ -1,0 +1,23 @@
+# shop data and secrets: never in the repository
+node_modules/
+pizza.db*
+backups/
+logs/
+*.pem
+keys-issued*
+license-pub.js
+printers.json
+backup.json
+cloud.json
+cloud-state.json
+check-mute.json
+*.json.bak
+*.json.tmp
+installed-version.txt
+update-log.txt
+install-log.txt
+node-cache/
+PizzaPOS-Setup-*/
+*.zip
+# the Windows Setup build (GitHub Actions)
+dist/

@@ -4,19 +4,27 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="/manifest.json">
-<title>Pizza POS</title>
+<title>Hanna Pizza POS</title>
 <style>
-  body{font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif;margin:0;padding:18px;background:#f4efe8;color:#2b2420;max-width:760px}
-  h1{font-size:22px;margin:0 0 4px} .ok{color:#2f8f4e;font-weight:700;margin:0 0 16px}
-  h2{font-size:14px;color:#7d7066;margin:18px 0 8px;text-transform:uppercase;letter-spacing:.5px}
+  body{font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif;margin:0;padding:18px;background:#F5F2EA;color:#17161A;max-width:760px}
+  h1{font-size:22px;margin:0 0 4px} .ok{color:#16804B;font-weight:700;margin:0 0 16px}
+  h2{font-size:14px;color:#6F6A5F;margin:18px 0 8px;text-transform:uppercase;letter-spacing:.5px}
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
-  .grid a{display:block;padding:14px 12px;background:#fff;border:1px solid #e0d6ca;border-radius:10px;color:#2b2420;text-decoration:none;font-weight:700}
-  .grid a:focus-visible{outline:3px solid #1b6fd1}
-  small{display:block;color:#7d7066;font-weight:500;margin-top:2px}
+  .grid a{display:block;padding:14px 12px;background:#fff;border:1px solid #E6DFCF;border-radius:10px;color:#17161A;text-decoration:none;font-weight:700}
+  .grid a:focus-visible{outline:3px solid #B8912B}
+  small{display:block;color:#6F6A5F;font-weight:500;margin-top:2px}
 </style>
+<link rel="icon" href="/favicon.ico">
+<link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
+<link rel="stylesheet" href="/theme.css">
 </head>
-<body>
-<h1 id="shop">Pizza POS</h1>
+<body class="home">
+<div class="home-hero"><div class="in">
+  <img class="word" src="/brand/wordmark-dark.png" alt="Hanna Pizza POS">
+  <div class="shop"><b id="shopHero">Your shop</b><span>Offline point of sale · works without internet</span></div>
+</div></div>
+<main>
+<h1 id="shop">Hanna Pizza POS</h1>
 <p class="ok">POS server is running ✅</p>
 
 <h2>Every day</h2>
@@ -52,10 +60,12 @@
 
 <h2>Account</h2>
 <div class="grid"><a href="/login.html">Log in</a></div>
+</main>
+<footer class="hanna">HANNA SOFTWARE SERIES · HANNA SOLUTIONS</footer>
 
 <script>
 // Step 139: shop name from the server (Printers > Shop name) in the heading and the tab title
-fetch("/api/shop").then(r => r.json()).then(d => { const n = String(d.name || "").trim(); if(n){ document.getElementById("shop").textContent = n; document.title = n; } }).catch(() => {});
+fetch("/api/shop").then(r => r.json()).then(d => { const n = String(d.name || "").trim(); if(n){ document.getElementById("shop").textContent = n; document.getElementById("shopHero").textContent = n; document.title = n + " · Hanna Pizza POS"; } }).catch(() => {});
 </script>
 <script src="/license-bar.js"></script>   <!-- Step 238 -->
 </body>

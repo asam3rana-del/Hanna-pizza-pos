@@ -88,6 +88,15 @@ function lanAddresses() {
     fs.writeFileSync(path.join(target, "installed-version.txt"), version);
   }
 
+  // Step 267: the Setup (.exe) brings its own Node.js next to the program (Setup\node\node.exe): it is kept in <target>\..\node,
+  // so the PC needs nothing else installed. start-pos.bat uses it from there.
+  const ownNode = path.join(src, "..", "node");
+  if (fs.existsSync(path.join(ownNode, "node.exe"))) {
+    say("   Node.js (inside this Setup) -> " + path.join(base, "node"));
+    if (!FAKE || process.env.PPOS_FAKE_COPY_NODE === "1") copyTree(ownNode, path.join(base, "node"));
+    ran.push("copy node runtime to " + path.join(base, "node"));
+  }
+
   if (!fs.existsSync(path.join(target, "node_modules", "express")) || !fs.existsSync(path.join(target, "node_modules", "ws"))) {
     say("   The needed parts (node_modules) are not in this Setup folder: downloading them now (internet needed this once)...");
     // npm through Node's own npm-cli.js: newer Node refuses to start npm.cmd without a shell on Windows
@@ -144,7 +153,7 @@ function lanAddresses() {
   say(`  On this PC:      http://localhost:${PORT}   (desktop icon "Pizza POS")`);
   for (const ip of ips) say(`  Phones / tablets on the shop Wi-Fi:  http://${ip}:${PORT}`);
   if (!update) say("  First time: make the owner's login, then Home > Shop setup, then Home > License (send the Install ID to the seller).");
-  run("cmd", ["/c", "start", "", `http://localhost:${PORT}/`], { quiet: true, allowFail: true });
+  if (!args.includes("--no-browser")) run("cmd", ["/c", "start", "", `http://localhost:${PORT}/`], { quiet: true, allowFail: true });   // the .exe has its own "Open" tick box
   finish();
 })().catch((e) => die(e.stack || String(e)));
 

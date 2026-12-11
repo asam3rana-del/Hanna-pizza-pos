@@ -5,6 +5,10 @@
   const onLogin = location.pathname.endsWith("/login.html");
   const origFetch = window.fetch.bind(window);
 
+  // Step 266: the Hanna mark at the left of every screen's title (Hanna Software Series look, theme.css)
+  const addMark = () => { try { const h = document.querySelector("body > header h1"); if (h && !h.querySelector(".hanna-mark")) { const i = new Image(); i.src = "/brand/mark-96.png"; i.alt = ""; i.className = "hanna-mark"; h.prepend(i); } } catch (e) {} };
+  document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", addMark) : addMark();
+
   // Step 265: an error on this screen is sent to the server's error list (Home > Errors), at most 5 per page and not the same twice
   (function reportErrors() {
     let sent = 0; const seen = new Set();

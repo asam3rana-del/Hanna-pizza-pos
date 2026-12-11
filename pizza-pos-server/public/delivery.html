@@ -4,19 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="/manifest.json">
-<meta name="theme-color" content="#2b2420">
+<meta name="theme-color" content="#15151A">
 <title>Delivery</title>
 <style>
 .cnote{background:#fff7d6;border:1px solid #e6cf7a;border-radius:6px;padding:3px 7px;margin:4px 0;font-size:13px}
-  :root{--bg:#f4efe8;--panel:#fffaf3;--ink:#2b2420;--muted:#7d7066;--line:#e0d6ca;--accent:#c93c26;--ok:#2f8f4e;--warn:#d98a14}
+  :root{--bg:#F5F2EA;--panel:#FFFFFF;--ink:#17161A;--muted:#6F6A5F;--line:#E6DFCF;--accent:#8F6F1C;--ok:#16804B;--warn:#d98a14}
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif}
   button{font:inherit;cursor:pointer}
-  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #1b6fd1;outline-offset:1px}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #B8912B;outline-offset:1px}
   header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--ink);color:#fff;position:sticky;top:0;z-index:5}
   header h1{margin:0;font-size:19px}
   header a{color:#fff;font-size:14px}
-  .dot{width:11px;height:11px;border-radius:50%;background:#e5472f}.dot.on{background:#4fae6a}
+  .dot{width:11px;height:11px;border-radius:50%;background:#C6363C}.dot.on{background:#4fae6a}
   .wrap{padding:12px;max-width:1300px;margin:0 auto}
   .riders{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:stretch}
   .warnTxt{color:#b8860b;font-weight:700}
@@ -28,18 +28,18 @@
   @media(max-width:900px){.cols{grid-template-columns:1fr}}
   section{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;border-top:5px solid var(--c)}
   section h2{margin:0 0 8px;font-size:17px;display:flex;justify-content:space-between}
-  .w{--c:var(--warn)}.o{--c:#1b6fd1}.d{--c:var(--ok)}
+  .w{--c:var(--warn)}.o{--c:#B8912B}.d{--c:var(--ok)}
   .card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px}
   .card .h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
   .no{font-size:21px;font-weight:800}
   .addr{margin:4px 0;font-size:15px}.it{font-size:14px;color:var(--muted);margin:4px 0}
   .badge{font-size:12px;font-weight:700;border-radius:10px;padding:2px 9px;background:#eee}
   .badge.new,.badge.preparing{background:#fde7bd;color:#8a5600}.badge.ready,.badge.served,.badge.completed{background:#cdeed8;color:#1c6a37}
-  .due{color:var(--accent);font-weight:700}.bad{color:#a3271a;font-weight:700}
+  .due{color:var(--accent);font-weight:700}.bad{color:#B02E33;font-weight:700}
   .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
   .acts>*{flex:1;padding:10px 6px;border-radius:8px;border:1px solid var(--line);background:#fff;font-weight:700;font:inherit;font-weight:700;min-width:80px}
   .acts .go{background:var(--ok);color:#fff;border-color:var(--ok)}.acts .go:disabled{background:#b9cfc0;border-color:#b9cfc0}
-  .acts .no2{color:#a3271a;border-color:#a3271a}
+  .acts .no2{color:#B02E33;border-color:#B02E33}
   .primary{width:100%;margin-top:10px;padding:14px;border:0;border-radius:10px;background:var(--accent);color:#fff;font-size:17px;font-weight:800}
   .ghost{padding:8px 12px;border:1px solid var(--line);background:#fff;border-radius:8px;font-weight:600}
   .empty{color:var(--muted);text-align:center;padding:20px 8px}
@@ -52,8 +52,11 @@
   .srow span:last-child{margin-left:auto;font-weight:700}
   .hist{margin-top:14px;font-size:14px}.hist div{padding:6px 0;border-top:1px solid var(--line)}
   .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:10px;display:none;z-index:9;max-width:92vw}
-  .toast.err{background:#a3271a}
+  .toast.err{background:#B02E33}
 </style>
+<link rel="icon" href="/favicon.ico">
+<link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
+<link rel="stylesheet" href="/theme.css">
 </head>
 <body>
 <header><span class="dot" id="dot"></span><h1>Delivery</h1><a href="/cashier.html" style="margin-left:auto">Back to cashier</a></header>
@@ -73,7 +76,7 @@
   <label>Name<input id="rName" maxlength="40"></label>
   <label>Phone<input id="rPhone" maxlength="30" inputmode="tel"></label>
   <button class="primary" id="rSave">Save</button>
-  <button class="ghost" id="rRemove" style="width:100%;margin-top:6px;color:#a3271a">Remove rider</button>
+  <button class="ghost" id="rRemove" style="width:100%;margin-top:6px;color:#B02E33">Remove rider</button>
   <button class="ghost" style="width:100%;margin-top:6px" onclick="rDlg.close()">Close</button>
 </dialog>
 
@@ -119,7 +122,7 @@ async function loadFuel(){
   const ruleText = `Rs ${rl.perDelivery} a delivery${Object.keys(rl.zones).length ? " (" + Object.entries(rl.zones).map(([k, v]) => esc(k) + " Rs " + v).join(", ") + ")" : ""}${rl.daily ? ", Rs " + rl.daily + " a day" : ""}${rl.countFailed ? ", failed trips count" : ""}`;
   $("fuel").innerHTML = `<h2 style="margin:0 0 4px">Rider petrol today</h2><div class="muted" style="font-size:13px">${ruleText}</div>`
     + (fuel.riders.length ? fuel.riders.map(x => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed #ddd"><span><b>${esc(x.rider)}</b> · ${x.delivered} delivered${x.failed ? ", " + x.failed + " failed" : ""} · petrol ${money(x.due)}${x.paid ? " · paid " + money(x.paid) : ""}</span>
-        ${x.left > 0 ? `<button class="ghost" style="width:auto;margin:0" data-fuel="${x.rider_id}" data-left="${x.left}" data-paid="${x.paid}">Pay ${money(x.left)}</button>` : `<span style="color:#2e8b4f;font-weight:600">Paid</span>`}</div>`).join("") : `<div class="muted">No deliveries yet today.</div>`)
+        ${x.left > 0 ? `<button class="ghost" style="width:auto;margin:0" data-fuel="${x.rider_id}" data-left="${x.left}" data-paid="${x.paid}">Pay ${money(x.left)}</button>` : `<span style="color:#16804B;font-weight:600">Paid</span>`}</div>`).join("") : `<div class="muted">No deliveries yet today.</div>`)
     + (mgr ? `<details style="margin-top:8px"><summary><b>Petrol rule</b> (manager)</summary>
         <label>Rs per delivery<input id="fPer" type="number" min="0" value="${rl.perDelivery}"></label>
         <label>Rs per working day (0 = none)<input id="fDay" type="number" min="0" value="${rl.daily}"></label>
@@ -277,7 +280,7 @@ function syncSettle(reset){
   const exp = picked().reduce((a, c) => a + +c.dataset.due, 0);
   if(reset) $("sCounted").value = exp;
   const got = +$("sCounted").value || 0, diff = got - exp;
-  $("sDiff").style.color = diff < 0 ? "#a3271a" : "";
+  $("sDiff").style.color = diff < 0 ? "#B02E33" : "";
   $("sDiff").textContent = "Should be " + money(exp) + (diff === 0 ? " · matches" : diff < 0 ? " · SHORT " + money(-diff) : " · extra " + money(diff));
   $("sOk").disabled = !picked().length;
 }

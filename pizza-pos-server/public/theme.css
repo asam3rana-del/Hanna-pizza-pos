@@ -1,0 +1,107 @@
+/* Step 266: Hanna Software Series look (same palette as Hanna Fitness / Hanna POS): matte black + champagne gold.
+   Loaded LAST on every screen, so it sets the colours and the "executive" finish (header, cards, buttons, fields, dialogs, tables)
+   without changing any screen's layout. Printing (slips) is not affected. */
+:root:not(.hanna-dark){
+  --bg:#F5F2EA; --panel:#FFFFFF; --ink:#17161A; --muted:#6F6A5F; --line:#E6DFCF;
+  --accent:#8F6F1C;                 /* deep champagne gold: buttons and highlights (white text on it is readable) */
+  --gold:#B8912B; --gold-hi:#E9C46A; --gold-soft:#F4EBD3; --header:#15151A; --header2:#2A2720;
+  --ok:#16804B; --bad:#C6363C; --warn:#B86E00;
+  --hanna-shadow:0 1px 2px rgba(23,22,26,.05),0 8px 24px rgba(23,22,26,.07);
+  --hanna-radius:14px;
+}
+:root{--gold:#B8912B; --gold-hi:#E9C46A; --gold-soft:#F4EBD3; --header:#15151A; --header2:#2A2720; --hanna-shadow:0 1px 2px rgba(23,22,26,.05),0 8px 24px rgba(23,22,26,.07); --hanna-radius:14px}
+/* kitchen screen and customer order board: matte black version (the order colours stay clear: new red, cooking amber, ready green) */
+:root.hanna-dark{
+  --bg:#0C0C0F; --panel:#17171C; --card:#1F1E24; --text:#F2EEE3; --ink:#F2EEE3; --muted:#A39C8A; --line:#2E2C33;
+  --new:#E0533F; --prep:#E3A73A; --ready:#3FAE6A; --accent:#D4A84A; --ok:#3FAE6A; --bad:#E0533F; --warn:#E3A73A;
+}
+:root.hanna-dark body > header{box-shadow:0 4px 18px rgba(0,0,0,.5)}
+html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;letter-spacing:.1px}
+::selection{background:#EAD9A6;color:#17161A}
+
+/* ---- the top bar: matte black with a thin gold line ---- */
+body > header, .topbar, header.bar{
+  background:linear-gradient(180deg,#1E1D23 0%,#131317 100%) !important;
+  color:#F7F3E8 !important;
+  border-bottom:2px solid transparent !important;
+  border-image:linear-gradient(90deg,#8E6220,#F0CF7A 45%,#B8862F 75%,#8E6220) 1 !important;
+  box-shadow:0 4px 18px rgba(0,0,0,.18);
+}
+body > header h1, .topbar h1{color:#F7F3E8;letter-spacing:.3px;font-weight:750}
+body > header a, .topbar a{color:#E9D9A6}
+body > header a:hover, .topbar a:hover{color:#FFF1C2}
+body > header small{color:#CDBF97 !important}
+body > header button.ghost, body > header .ghost, body > header select{border-color:#5E5132 !important;color:#F2E6C4 !important}
+body > header button.ghost:hover{border-color:#B8912B !important;background:rgba(184,145,43,.12) !important}
+.hanna-mark{width:26px !important;height:26px !important;max-width:none !important;flex:none !important;display:inline-block !important;object-fit:cover;border-radius:7px;vertical-align:-6px;margin-right:9px;box-shadow:0 0 0 1px rgba(233,196,106,.35),0 2px 6px rgba(0,0,0,.35)}
+
+/* ---- cards / panels ---- */
+.card, .panel, .box, dialog{border-color:var(--line)}
+.card{border-radius:var(--hanna-radius);box-shadow:var(--hanna-shadow)}
+dialog{border:0 !important;border-radius:18px !important;box-shadow:0 24px 60px rgba(10,10,12,.28),0 0 0 1px rgba(23,22,26,.06) !important;border-top:3px solid #C9A13D !important}
+dialog::backdrop{background:rgba(12,12,14,.55);backdrop-filter:blur(2px)}
+
+/* ---- buttons: gold for the main action, quiet outline for the rest ---- */
+.btn, button.primary, .primary, button.go, .go, button.main, .btn.main, button.pay, #place, #dealAdd, #extAdd{
+  background:linear-gradient(180deg,#B48A2C 0%,#8F6F1C 100%);
+  color:#FFFFFF; border:0; box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 2px 8px rgba(143,111,28,.28);
+  letter-spacing:.2px; transition:filter .15s, box-shadow .15s, transform .05s;
+}
+.btn:hover, button.primary:hover, .primary:hover, .go:hover, button.main:hover, #place:hover{filter:brightness(1.07);box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 4px 14px rgba(143,111,28,.34)}
+.btn:active, button.primary:active, .primary:active, .go:active, #place:active{transform:translateY(1px)}
+.btn:disabled, button.primary:disabled, .primary:disabled, .go:disabled, #place:disabled, #extAdd:disabled, #dealAdd:disabled{background:#D9CFB8 !important;color:#8A826F !important;box-shadow:none !important;filter:none}
+.btn.light, button.ghost, .ghost, .btn.ghost{background:#FFFFFF;color:var(--ink);border:1px solid var(--line);box-shadow:none}
+.btn.light:hover, button.ghost:hover, .ghost:hover{border-color:#C9A13D;background:#FFFCF4}
+
+/* ---- fields ---- */
+input, select, textarea{accent-color:#8F6F1C}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]), select, textarea{border-color:var(--line)}
+input:focus, select:focus, textarea:focus{outline:none;border-color:#C9A13D !important;box-shadow:0 0 0 3px rgba(201,161,61,.22)}
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focus-visible{outline:3px solid #C9A13D !important;outline-offset:2px}
+
+/* ---- tabs / chips that are "on" ---- */
+.tab[aria-pressed="true"], .chip.on, .tabs .on, [aria-selected="true"].tab{background:#17161A !important;color:#F2DFA6 !important;border-color:#17161A !important}
+
+/* ---- tables ---- */
+th{background:#FAF7F0;color:#5C5648;font-weight:700;letter-spacing:.3px}
+table{border-color:var(--line)}
+
+/* ---- toast ---- */
+#toast, .toast{background:#17161A !important;color:#F7F3E8 !important;border-left:4px solid #C9A13D;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+
+/* ---- scrollbars (PC) ---- */
+*::-webkit-scrollbar{width:10px;height:10px}
+*::-webkit-scrollbar-thumb{background:#D6CCB4;border-radius:10px;border:2px solid transparent;background-clip:content-box}
+*::-webkit-scrollbar-thumb:hover{background:#B8A77D;background-clip:content-box}
+
+/* ================= Home screen ================= */
+body.home{max-width:none !important;padding:0 !important;background:var(--bg) !important}
+.home-hero{background:radial-gradient(120% 140% at 50% -20%,#2A2A31 0%,#141418 55%,#08080A 100%);color:#F7F3E8;padding:22px 20px 26px;border-bottom:2px solid transparent;border-image:linear-gradient(90deg,#8E6220,#F0CF7A 45%,#B8862F 75%,#8E6220) 1}
+.home-hero .in{max-width:980px;margin:0 auto;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.home-hero img.word{height:74px;max-width:100%}
+.home-hero .shop{margin-left:auto;text-align:right}
+.home-hero .shop b{display:block;font-size:20px;color:#F2DFA6;letter-spacing:.3px}
+.home-hero .shop span{font-size:13px;color:#BDB397}
+body.home main{max-width:980px;margin:0 auto;padding:6px 18px 30px}
+body.home h1#shop{display:none}
+body.home .ok{display:inline-flex;align-items:center;gap:8px;margin:16px 0 4px;padding:6px 12px;border-radius:999px;background:#E3F3EA;color:#16804B !important;font-size:14px}
+body.home h2{color:#8F6F1C !important;font-size:12px !important;letter-spacing:1.6px !important;margin:22px 0 10px !important;display:flex;align-items:center;gap:10px}
+body.home h2::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,#D9C89A,transparent)}
+body.home .grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr)) !important;gap:12px !important}
+body.home .grid a{position:relative;padding:16px 14px 15px 18px !important;border:1px solid var(--line) !important;border-radius:14px !important;background:#FFFFFF !important;box-shadow:var(--hanna-shadow);transition:transform .12s, box-shadow .12s, border-color .12s;font-size:16px}
+body.home .grid a::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:3px;background:linear-gradient(180deg,#F0CF7A,#A9782A)}
+body.home .grid a:hover{transform:translateY(-2px);border-color:#D9B45A !important;box-shadow:0 2px 4px rgba(23,22,26,.06),0 14px 30px rgba(23,22,26,.10)}
+body.home footer.hanna{max-width:980px;margin:0 auto;padding:4px 18px 24px;color:#9A917C;font-size:12px;letter-spacing:1px}
+
+/* ================= Login ================= */
+body.login-page{background:radial-gradient(120% 120% at 50% 0%,#2A2A31 0%,#141418 55%,#060607 100%) !important}
+body.login-page .card{background:#FFFFFF;border:0;border-radius:20px;box-shadow:0 30px 80px rgba(0,0,0,.45),0 0 0 1px rgba(233,196,106,.25);border-top:3px solid #C9A13D}
+body.login-page .brand{display:block;margin:-6px auto 10px;height:58px;max-width:100%}
+body.login-page .name{transition:border-color .12s, box-shadow .12s}
+body.login-page .name:hover{border-color:#C9A13D;box-shadow:0 4px 14px rgba(143,111,28,.15)}
+body.login-page .dots i{border-color:#8F6F1C}
+body.login-page .dots i.on{background:#8F6F1C}
+body.login-page .pad button:active{background:#F4EBD3 !important}
+body.login-page .hanna-foot{color:#BDB397;text-align:center;font-size:12px;letter-spacing:1.4px;margin-top:14px}
+body.login-page #license-bar{position:fixed !important;top:0;left:0;right:0}

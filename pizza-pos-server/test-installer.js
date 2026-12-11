@@ -57,6 +57,35 @@ try {
   r = spawnSync(process.execPath, [path.join(AT, "install-windows.js"), "--target", A], { encoding: "utf8", env: { ...process.env, PPOS_INSTALL_FAKE: "1" } });
   t("running the installer from the installed folder itself is refused", r.status === 1 && /Setup folder/.test(r.stdout), r.stdout);
 
+  // ---- Step 267: the .exe brings its own Node.js (Setup\node\node.exe) ----
+  const SN = path.join(tmp, "Setup", "node"); fs.mkdirSync(SN, { recursive: true }); fs.writeFileSync(path.join(SN, "node.exe"), "MZ fake node"); fs.writeFileSync(path.join(SN, "LICENSE"), "MIT");
+  fs.mkdirSync(path.join(SETUP, "node_modules", "express"), { recursive: true }); fs.mkdirSync(path.join(SETUP, "node_modules", "ws"), { recursive: true });
+  const C = path.join(tmp, "WithNode");
+  r = run(C, { PPOS_FAKE_UP: "1", PPOS_FAKE_COPY_NODE: "1" }, ["--no-browser"]);
+  const ranC = ranOf(C);
+  t("Setup with its own Node.js: Node.js kept in C:\\PizzaPOS\\node (the PC needs nothing installed)", r.status === 0 && fs.readFileSync(path.join(C, "node", "node.exe"), "utf8") === "MZ fake node" && ranC.some((c) => /copy node runtime/.test(c)), r.stdout.slice(-300));
+  t("...and its parts are inside too: no internet (npm) needed", !ranC.some((c) => /npm/.test(c)) && fs.existsSync(path.join(C, "pizza-pos-server", "node_modules", "express")), ranC);
+  t("--no-browser: the .exe opens the POS itself (its own tick box), the script does not", !ranC.some((c) => /cmd \/c start/.test(c)));
+  const sp = fs.readFileSync(path.join(__dirname, "start-pos.bat"), "utf8");
+  t("start-pos.bat uses ..\\node\\node.exe when it is there, else the PC's Node.js; Windows line endings; labels exist",
+    /if exist "%~dp0\.\.\\node\\node\.exe" set "NODE=%~dp0\.\.\\node\\node\.exe"/.test(sp) && /"%NODE%" server\.js/.test(sp) && !/[^\r]\n/.test(sp) && [...sp.matchAll(/goto (\w+)/g)].every((m) => new RegExp("^:" + m[1] + "\\r?$", "m").test(sp)));
+  const isd = path.join(__dirname, "..", "pizza-pos-seller", "windows-installer");
+  if (fs.existsSync(path.join(isd, "hanna-pizza-pos.iss"))) {
+    const iss = fs.readFileSync(path.join(isd, "hanna-pizza-pos.iss"), "utf8");
+    const refs = [...iss.matchAll(/^(?:SetupIconFile|WizardImageFile|WizardSmallImageFile)=(.+)$/gm)].flatMap((m) => m[1].split(",").map((x) => x.trim()));
+    t("Inno Setup script: every picture / icon it uses is there", refs.length === 5 && refs.every((f) => fs.existsSync(path.join(isd, f))), refs);
+    t("Inno Setup script: runs install-windows.js with the Node.js inside it, admin, 64-bit, Windows 10+", /payload\\node\\node\.exe/.test(iss) && /install-windows\.js/.test(iss) && /--no-browser/.test(iss) && /PrivilegesRequired=admin/.test(iss) && /MinVersion=10\.0/.test(iss) && /x64compatible/.test(iss));
+    t("Inno Setup uninstall: stops it, removes start-up / firewall / icons, KEEPS the data folder", /schtasks\.exe"; Parameters: "\/Delete \/TN PizzaPOS/.test(iss) && /firewall delete rule/.test(iss) && /data .*is still in/i.test(iss) && !/\[UninstallDelete\][^[]*\{app\}/.test(iss));
+    const ico = fs.readFileSync(path.join(isd, "setup.ico"));
+    t("setup.ico holds 7 sizes (16 to 256)", ico.readUInt16LE(2) === 1 && ico.readUInt16LE(4) === 7);
+  }
+  const wf = path.join(__dirname, "..", ".github", "workflows", "windows-setup.yml");
+  if (fs.existsSync(wf)) {
+    const y = fs.readFileSync(wf, "utf8");
+    t("build at GitHub: Node.js checked against nodejs.org SHA-256, licence file from the secret, real server started, .exe uploaded",
+      /Get-FileHash/.test(y) && /SHASUMS256\.txt/.test(y) && /secrets\.LICENSE_PUB_JS/.test(y) && /api\/health/.test(y) && /ISCC/.test(y) && /upload-artifact/.test(y) && /TRIAL-ONLY/.test(y) && !/\t/.test(y));
+  }
+
   // ---- seller: make-installer (only where the seller folder is next to this one) ----
   const seller = path.join(__dirname, "..", "pizza-pos-seller");
   if (fs.existsSync(path.join(seller, "make-installer.js"))) {

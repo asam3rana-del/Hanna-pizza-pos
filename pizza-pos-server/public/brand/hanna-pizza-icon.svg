@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Hanna Pizza POS: app icon (Hanna Software Series: matte black + champagne gold, gold "H"; the crossbar is a pizza slice) -->
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hanna Pizza POS">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="34%" r="78%">
+      <stop offset="0" stop-color="#2A2A31"/>
+      <stop offset="0.55" stop-color="#141418"/>
+      <stop offset="1" stop-color="#060607"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFF1C2"/>
+      <stop offset="0.28" stop-color="#F0CF7A"/>
+      <stop offset="0.55" stop-color="#D4A84A"/>
+      <stop offset="0.8" stop-color="#A9782A"/>
+      <stop offset="1" stop-color="#E7C46C"/>
+    </linearGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F6DC92" stop-opacity="0.95"/>
+      <stop offset="0.5" stop-color="#B8862F" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#F6DC92" stop-opacity="0.95"/>
+    </linearGradient>
+    <linearGradient id="cheese" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFE9A8"/>
+      <stop offset="0.45" stop-color="#F2C35E"/>
+      <stop offset="1" stop-color="#C98A2B"/>
+    </linearGradient>
+    <linearGradient id="crust" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F3CF7C"/>
+      <stop offset="0.5" stop-color="#C9903A"/>
+      <stop offset="1" stop-color="#8A5A1E"/>
+    </linearGradient>
+    <radialGradient id="pep" cx="38%" cy="35%" r="70%">
+      <stop offset="0" stop-color="#E8604A"/>
+      <stop offset="0.7" stop-color="#B0301F"/>
+      <stop offset="1" stop-color="#7E1E14"/>
+    </radialGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.10"/>
+      <stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="14"/>
+      <feOffset dy="16" result="b"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.65"/></feComponentTransfer>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <circle cx="512" cy="512" r="430" fill="none" stroke="url(#ring)" stroke-width="10"/>
+  <circle cx="512" cy="512" r="404" fill="none" stroke="#D9B45A" stroke-opacity="0.18" stroke-width="2"/>
+  <g filter="url(#shadow)">
+    <!-- the two gold pillars of the H -->
+    <rect x="262" y="236" width="132" height="552" rx="66" fill="url(#gold)"/>
+    <rect x="630" y="236" width="132" height="552" rx="66" fill="url(#gold)"/>
+    <!-- the crossbar: a pizza slice, crust on top, point down -->
+    <g transform="translate(0 40)">
+    <path d="M420 446 L604 446 Q612 447 608 455 L520 650 Q512 664 504 650 L416 455 Q412 447 420 446 Z" fill="url(#cheese)"/>
+    <rect x="396" y="404" width="232" height="54" rx="27" fill="url(#crust)"/>
+    <circle cx="470" cy="500" r="23" fill="url(#pep)"/>
+    <circle cx="552" cy="502" r="21" fill="url(#pep)"/>
+    <circle cx="512" cy="570" r="18" fill="url(#pep)"/>
+    <!-- cheese drip -->
+    <path d="M444 456 Q446 486 456 486 Q466 486 466 456 Z" fill="#FFE9A8" opacity="0.9"/>
+    <path d="M574 456 Q575 474 582 474 Q589 474 590 456 Z" fill="#FFE9A8" opacity="0.85"/>
+    </g>
+  </g>
+  <!-- glossy highlights -->
+  <rect x="284" y="262" width="30" height="490" rx="15" fill="#FFFFFF" opacity="0.30"/>
+  <rect x="652" y="262" width="30" height="490" rx="15" fill="#FFFFFF" opacity="0.30"/>
+  <g transform="translate(0 40)">
+    <rect x="420" y="412" width="150" height="10" rx="5" fill="#FFFFFF" opacity="0.35"/>
+    <circle cx="462" cy="492" r="6" fill="#FFFFFF" opacity="0.35"/>
+    <circle cx="545" cy="495" r="5" fill="#FFFFFF" opacity="0.32"/>
+  </g>
+  <ellipse cx="512" cy="160" rx="520" ry="300" fill="url(#sheen)"/>
+</svg>
