@@ -105,9 +105,12 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed" }
           Get-ChildItem dist/*.exe | ForEach-Object { Write-Host "$($_.Name)  $([math]::Round($_.Length / 1MB, 1)) MB" }
 
+      # Step 268: GitHub has a small storage limit for these files (shared by all repos of the account). Test branches
+      # (step-*) only build and test the .exe; the file is kept only for main or a manual run, and for 30 days.
       - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
         with:
           name: HannaPizzaPOS-Setup${{ env.SUFFIX }}
           path: dist/*.exe
-          retention-days: 90
+          retention-days: 30
           if-no-files-found: error

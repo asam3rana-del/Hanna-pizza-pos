@@ -75,7 +75,8 @@ function verify(file, mustHave = {}) {
     if (q.join() !== "ok") return { ok: false, error: "damaged inside: " + q.slice(0, 2).join("; ") };
     const c = { orders: count(d, "orders"), lines: count(d, "order_items"), staff: count(d, "staff"), menu: count(d, "menu_items") };
     if (c.orders === null || c.staff === null || c.menu === null) return { ok: false, error: "tables are missing" };
-    if (!c.staff) return { ok: false, error: "no staff inside" };
+    // a brand-new shop (owner not set up yet) has no staff, so its copy is not "missing staff" (Step 268)
+    if (!c.staff && !(mustHave.staff === 0)) return { ok: false, error: "no staff inside" };
     if (mustHave.orders != null && c.orders < mustHave.orders) return { ok: false, error: `it has ${c.orders} orders but the shop had ${mustHave.orders}` };
     return { ok: true, ...c, size: st.size };
   } catch (e) { return { ok: false, error: "could not open it: " + e.message }; }
@@ -95,7 +96,7 @@ async function run(auto = false) {
     fs.mkdirSync(dir, { recursive: true });
     const name = `pizza-${ymd(now)}_${pad(now.getHours())}${pad(now.getMinutes())}${auto ? "-auto" : ""}.db`;
     const dest = path.join(dir, name);
-    const had = { orders: count(db, "orders") };
+    const had = { orders: count(db, "orders"), staff: count(db, "staff") };
     // made under a temporary name and only renamed once it passed its check, so a broken copy never replaces a good one
     // (two backups in the same minute have the same name)
     const part = dest + ".part";

@@ -7,6 +7,12 @@ const t = (name, ok, extra) => { console.log((ok ? "PASS " : "FAIL ") + name + (
   try {
     const { call, login, tmp } = require("./testkit-server");
     const db = require(path.join(tmp, "db.js")), backup = require(path.join(tmp, "backup.js"));
+    // Step 268: a brand-new shop (owner not set up yet, no staff) must not show "Auto backup failed: no staff inside"
+    const staff0 = db.prepare("SELECT COUNT(*) n FROM staff").get().n;
+    let fresh = null; try { fresh = await backup.run(true); } catch (e) { fresh = { error: e.message }; }
+    t("new shop with no staff yet: the automatic backup works (no 'no staff inside' error)", staff0 === 0 && fresh && fresh.name && !fresh.error, [staff0, fresh]);
+    const freshFile = fresh && fresh.name ? path.join(backup.mainDir(backup.load()), fresh.name) : "";
+    t("but a copy with no staff is still refused when the shop HAS staff", freshFile && /no staff inside/.test(backup.verify(freshFile, { staff: 2 }).error || "") && !backup.verify(freshFile).ok);
     const mgr = await login("Owner", "135790"), cas = await login("Sara", "2468", "cashier");
     for (let i = 0; i < 3; i++) await call("POST", "/api/orders", { type: "takeaway", items: [{ name: "Fries", qty: 1 }] }, cas);
     const n = db.prepare("SELECT COUNT(*) n FROM orders").get().n;

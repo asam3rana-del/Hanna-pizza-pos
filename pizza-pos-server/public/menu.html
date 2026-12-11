@@ -202,7 +202,7 @@ $("preset").onclick = () => {
   ["Small","Medium","Large"].forEach(s => { if(!have.has(s.toLowerCase())) rows.push({ size:s, price:"" }); });
   drawRows();
 };
-$("prices").oninput = e => { const i = e.target.dataset.i; if(i !== undefined) rows[+i][e.target.dataset.f] = e.target.value; };
+$("prices").oninput = e => { const i = e.target.dataset.i; if(i !== undefined) rows[+i][e.target.dataset.f] = e.target.value; e.target.classList.remove("need"); };
 $("prices").onclick = e => {
   const b = e.target.closest("[data-rm]"); if(!b) return;
   rows.splice(+b.dataset.rm, 1); if(!rows.length) rows.push({ size:"Regular", price:"" }); drawRows();
@@ -212,7 +212,13 @@ $("save").onclick = async () => {
   const name = $("fName").value.trim(), category = $("fCat").value.trim() || "Pizza";
   if(!name) return toast("Enter the item name", true);
   const prices = rows.map(r => ({ size: r.size.trim() || "Regular", price: String(r.price).trim() === "" ? NaN : Number(r.price) }));
-  if(prices.some(p => !isFinite(p.price) || p.price < 0)) return toast("Every size needs a price of 0 or more", true);
+  const bad = prices.map((p, i) => (!isFinite(p.price) || p.price < 0) ? i : -1).filter(i => i >= 0);
+  document.querySelectorAll('#prices .need').forEach(el => el.classList.remove("need"));
+  if(bad.length){   // Step 268: show WHICH box is empty (red border, cursor put there), not only a message
+    bad.forEach(i => { const el = document.querySelector(`#prices [data-i="${i}"][data-f="price"]`); if(el) el.classList.add("need"); });
+    const first = document.querySelector('#prices .need'); if(first) first.focus();
+    return toast(`Write the price for ${bad.map(i => prices[i].size).join(", ")} (0 if free)`, true);
+  }
   const sizes = prices.map(p => p.size.toLowerCase());
   if(new Set(sizes).size !== sizes.length) return toast("Two rows have the same size", true);
   const dup = items.find(i => i.name.toLowerCase() === name.toLowerCase() && (!editing || i.id !== editing.id));
