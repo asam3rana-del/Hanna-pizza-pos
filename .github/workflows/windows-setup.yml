@@ -2,7 +2,8 @@
 # Everything goes INSIDE the .exe: Node.js (portable, checked against nodejs.org's SHA-256), the program and its parts (express, ws),
 # and the seller's license-pub.js (from the repository secret LICENSE_PUB_JS). The shop PC needs no internet and nothing else.
 # Runs by itself when pizza-pos-server changes on main, or by hand: Actions > "Windows Setup (.exe)" > Run workflow.
-# The .exe is in the run's "Artifacts" (HannaPizzaPOS-Setup-...). Kept 90 days.
+# Step 268: from main the .exe goes to the repo's Releases page (Code > Releases > "Latest Windows Setup"). Releases do not use the
+# small Actions storage limit, so the build cannot fail because that storage is full.
 name: Windows Setup (.exe)
 
 on:
@@ -13,6 +14,9 @@ on:
       - "pizza-pos-server/**"
       - "pizza-pos-seller/windows-installer/**"
       - ".github/workflows/windows-setup.yml"
+
+permissions:
+  contents: write   # Step 268: to put the .exe on the Releases page
 
 jobs:
   build:
@@ -105,12 +109,24 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed" }
           Get-ChildItem dist/*.exe | ForEach-Object { Write-Host "$($_.Name)  $([math]::Round($_.Length / 1MB, 1)) MB" }
 
-      # Step 268: GitHub has a small storage limit for these files (shared by all repos of the account). Test branches
-      # (step-*) only build and test the .exe; the file is kept only for main or a manual run, and for 30 days.
-      - uses: actions/upload-artifact@v4
+      # Step 268: the .exe from main (or a manual run) goes on the Releases page as "Latest Windows Setup" (always the newest one,
+      # the old file is replaced). Test branches (step-*) only build and test it.
+      - name: Put the .exe on the Releases page
         if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
-        with:
-          name: HannaPizzaPOS-Setup${{ env.SUFFIX }}
-          path: dist/*.exe
-          retention-days: 30
-          if-no-files-found: error
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $exe = (Get-ChildItem dist/*.exe | Select-Object -First 1).FullName
+          $notes = "Hanna Pizza POS Windows Setup, $env:VER. Built from commit $env:GITHUB_SHA. Download the .exe below and double-click it on the shop PC (Windows 10/11, 64-bit)."
+          gh release view windows-setup --repo $env:GITHUB_REPOSITORY *> $null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create windows-setup $exe --repo $env:GITHUB_REPOSITORY --title "Latest Windows Setup ($env:VER)" --notes $notes --target $env:GITHUB_SHA --latest
+          } else {
+            $old = gh release view windows-setup --repo $env:GITHUB_REPOSITORY --json assets --jq ".assets[].name"
+            foreach ($a in $old) { if ($a) { gh release delete-asset windows-setup $a --repo $env:GITHUB_REPOSITORY --yes } }
+            gh release upload windows-setup $exe --repo $env:GITHUB_REPOSITORY --clobber
+            gh release edit windows-setup --repo $env:GITHUB_REPOSITORY --title "Latest Windows Setup ($env:VER)" --notes $notes
+          }
+          if ($LASTEXITCODE -ne 0) { throw "could not put the .exe on the Releases page" }
+          Write-Host "On the Releases page: $(Split-Path $exe -Leaf)"
