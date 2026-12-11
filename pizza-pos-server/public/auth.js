@@ -9,6 +9,22 @@
   const addMark = () => { try { const h = document.querySelector("body > header h1"); if (h && !h.querySelector(".hanna-mark")) { const i = new Image(); i.src = "/brand/mark-96.png"; i.alt = ""; i.className = "hanna-mark"; h.prepend(i); } } catch (e) {} };
   document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", addMark) : addMark();
 
+  // Step 268: a message (toast) shown while a pop-up window (dialog) is open used to appear BEHIND the dark, blurred
+  // background of the pop-up, so it could not be read. Now it is moved into the open pop-up (on top), and back when it closes.
+  (function toastOnTop() {
+    const fix = () => {
+      try {
+        const t = document.getElementById("toast") || document.querySelector(".toast"); if (!t) return;
+        const open = [...document.querySelectorAll("dialog[open]")].filter((d) => { try { return d.matches(":modal"); } catch (e) { return true; } }).pop();
+        const home = open || document.body;
+        if (t.parentElement !== home && getComputedStyle(t).display !== "none") home.appendChild(t);
+        else if (!open && t.parentElement !== document.body) document.body.appendChild(t);
+      } catch (e) {}
+    };
+    const start = () => { try { new MutationObserver(fix).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["style", "class", "open"] }); } catch (e) {} };
+    document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", start) : start();
+  })();
+
   // Step 265: an error on this screen is sent to the server's error list (Home > Errors), at most 5 per page and not the same twice
   (function reportErrors() {
     let sent = 0; const seen = new Set();

@@ -69,6 +69,9 @@ table{border-color:var(--line)}
 
 /* ---- toast ---- */
 #toast, .toast{background:#17161A !important;color:#F7F3E8 !important;border-left:4px solid #C9A13D;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+#toast.err, .toast.err{background:#B02E33 !important;color:#fff !important;border-left-color:#7A1A1E}
+dialog #toast, dialog .toast{position:fixed;z-index:10}
+.need,.need:focus{border-color:#B02E33 !important;box-shadow:0 0 0 3px rgba(176,46,51,.18) !important}
 
 /* ---- scrollbars (PC) ---- */
 *::-webkit-scrollbar{width:10px;height:10px}
